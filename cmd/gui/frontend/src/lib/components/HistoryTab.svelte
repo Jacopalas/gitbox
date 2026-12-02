@@ -2,9 +2,10 @@
   // The History tab of a clone (#548): its history as a calm vertical
   // graph. Only the rows on screen are drawn, so thousands of loaded
   // commits scroll like a few. The side panel names the clone's state and
-  // its next step; saving and publishing come in a later task. A branch
-  // pill, clicked or right-clicked, and a commit, right-clicked, open the
-  // menu of the action registry (HistoryActions, #549).
+  // its next step, and offers it (#550): Save version, Publish or Bring in
+  // updates. A branch pill, clicked or right-clicked, and a commit,
+  // right-clicked, open the menu of the action registry (HistoryActions,
+  // #549).
   import { onMount } from 'svelte';
   import { t, languageStore } from '../i18n';
   import { themeStore } from '../stores';
@@ -14,6 +15,9 @@
   import ErrorExplanation from './ErrorExplanation.svelte';
   import HistoryActions, { contextMenu } from './HistoryActions.svelte';
   import type { HistoryNode } from '../history-actions';
+  import SavePanel from './SavePanel.svelte';
+  import PublishPanel from './PublishPanel.svelte';
+  import { publishMode } from '../save';
   import type { ErrorActions } from '../explain';
   import type { RepoState } from '../types';
   import {
@@ -28,6 +32,10 @@
   export let state: RepoState;
   export let accountKey: string | undefined = undefined;
   export let actions: ErrorActions = {};
+  // onPull is the clone's fast-forward pull, behind Bring in updates.
+  export let onPull: () => void = () => {};
+  // joined is the version Save version just made: its node joins the line.
+  let joined = '';
 
   // The graph reloads only when the clone's state changes, and not while a
   // pull or a clone holds it.
@@ -52,6 +60,7 @@
   $: dirtyCount = state.modified + state.untracked;
   $: detached = $history.phase === 'ready' && !$history.head && !!$history.headHash;
   $: step = nextStep(state, detached);
+  $: mode = publishMode(state, detached);
   $: stepCount = step === 'unsaved' ? dirtyCount : step === 'unpublished' ? state.ahead : state.behind;
 
   $: sc = (s: string) => statusColor(s, $themeStore);
@@ -148,7 +157,7 @@
                     <circle class="halo" class:arrive={row.hash === arrived} cx={laneX(row.lane)} cy={ROW_HEIGHT / 2} r="10" />
                     {#if row.unpublished}<circle class="node ring" style="stroke:{sc('ahead')}" cx={laneX(row.lane)} cy={ROW_HEIGHT / 2} r="8" />{/if}
                   {/if}
-                  <circle class="node" class:here={item.here} class:main={row.main} class:ring={row.unpublished && !item.here} class:ghost={row.incoming}
+                  <circle class="node" class:here={item.here} class:joined={item.here && row.hash === joined} class:main={row.main} class:ring={row.unpublished && !item.here} class:ghost={row.incoming}
                     style={row.unpublished && !item.here ? `stroke:${sc('ahead')}` : row.incoming ? `stroke:${sc('behind')}` : ''}
                     cx={laneX(row.lane)} cy={ROW_HEIGHT / 2} r={item.here ? 6 : 5} />
                 {/if}
@@ -208,6 +217,11 @@
         <div class="panel-card" style="--step:{sc(STEP_COLOR[step])}">
           <h3 class="panel-title"><span class="panel-dot" aria-hidden="true"></span>{$t(STEP_TEXT[step].title)}{#if $gitTerms && STEP_TERM[step]}<span class="term" translate="no">{STEP_TERM[step]}</span>{/if}</h3>
           <p class="panel-body">{$t(STEP_TEXT[step].body, { n: stepCount })}</p>
+          {#if step === 'unsaved'}
+            <SavePanel {source} {repo} {state} {accountKey} {actions} onSaved={(hash) => (joined = hash)} />
+          {:else if mode !== 'none'}
+            <PublishPanel {source} {repo} {state} {mode} branch={$history.head} {onPull} {accountKey} {actions} />
+          {/if}
         </div>
       {/key}
     </aside>
@@ -269,7 +283,7 @@
   }
   .history-button:hover:not(:disabled) { background: var(--bg-hover); }
   .history-button:disabled { color: var(--text-muted); cursor: default; }
-  .history-panel { flex: none; width: 240px; }
+  .history-panel { flex: none; width: 280px; overflow-y: auto; }
   .panel-card {
     border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--bg-card);
     animation: panel-in 240ms ease-out;
@@ -286,6 +300,10 @@
   .reduced .node { transition: opacity 120ms linear; }
   .reduced .halo.arrive { animation: fade-in 120ms linear; }
   @keyframes here-in { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+  /* A version just saved: the dashed node turns solid and joins the line. */
+  .node.joined { transform-box: fill-box; transform-origin: center; animation: join 280ms ease-out; }
+  @keyframes join { from { opacity: 0.4; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+  .reduced .node.joined { animation: fade-in 120ms linear; }
   @container content (max-width: 720px) {
     .history-body { flex-direction: column; }
     .history-list { min-height: 160px; }

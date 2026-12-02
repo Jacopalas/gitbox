@@ -71,7 +71,7 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
   const ui = await mount(t)
   const { Window, render, fakeBridge, waitFor, window } = ui
   // The sessions Go holds: the local default one, and alpha once opened.
-  const go = [{ id: 'local', kind: 'local', state: 'connected', capabilities: { fileManager: true, localEditor: true, folderPicker: true, gcm: true, autostart: true, recipes: true, diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false } }, ...held]
+  const go = [{ id: 'local', kind: 'local', state: 'connected', capabilities: { fileManager: true, localEditor: true, folderPicker: true, gcm: true, autostart: true, recipes: true, diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false, gitWrites: true } }, ...held]
   const connected = { state: 'connected', alias, serverOS: 'linux', serverArch: 'amd64', remoteEditors: [] }
   let sequence = 100
   let mode = view
@@ -153,6 +153,8 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
     GetPRSettings: async () => ({ enabled: true, includeDrafts: false }),
     GetRepoDetail: async () => details('home-branch'),
     GetRepoHistory: async () => historyPage('home-commit'),
+    // The dirty clone's History offers Save version, which reads its plan (#550).
+    GetCommitPlan: async () => ({ account: 'home', name: 'Home User', email: 'home@example.invalid', branch: 'main', files: [{ path: 'notes.txt', kind: 'modified' }] }),
     GetIdentityProof: async () => ({ git: {} }),
   }
   const native = fakeBridge(window, common, {}, {
@@ -165,6 +167,8 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
       GetPRSettings: async () => ({ enabled: false, includeDrafts: false }),
       GetRepoDetail: () => alphaDetail.promise,
       GetRepoHistory: () => alphaHistory.promise,
+      // A writable host takes the push (#550).
+      PushBranch: async () => ({}),
     },
     // A second host, for the tab order and the tab keys (#460); the rest of
     // its answers are the shared ones.
@@ -395,6 +399,59 @@ test('a history page started on a host lands on that host, and is there on the w
   await waitFor(() => assert.ok(within(page()).queryByText('alpha-commit')))
   assert.ok(!text(window).includes('home-commit'))
   assert.equal(reads().filter((r) => r[0] === remoteID).length, 1)
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('a host whose session lacks gitWrites dims Publish and the bridge refuses it (#550)', async (t) => {
+  // remoteSession reports no gitWrites: the host is read-only for Git writes.
+  const ui = await tabbedWindow(t)
+  const { fireEvent, waitFor, within, window, native, alphaHistory, historyPage, bridgeFor, get, activeSession } = ui
+  const doc = window.document
+  const row = (key) => [...doc.querySelectorAll('.list-pane .repo-row')].find((el) => el.dataset.repoKey === key)
+  const page = () => doc.querySelector('section.clone-page')
+
+  // alpha's clone has a version to publish; a host does not serve the push.
+  await waitFor(() => assert.ok(row('worksrc/example/work-ahead')))
+  await fireEvent.click(row('worksrc/example/work-ahead'))
+  await waitFor(() => assert.ok(page()))
+  alphaHistory.resolve(historyPage('alpha-commit'))
+  await fireEvent.click(within(page()).getByRole('button', { name: 'History' }))
+  const panel = await waitFor(() => {
+    const found = page().querySelector('.history-panel')
+    assert.ok(found && within(found).getByText('This host is read-only'))
+    return found
+  })
+  const publish = within(panel).getByRole('button', { name: /^Publish 1 version/ })
+  assert.ok(publish.classList.contains('ro-off'))
+  assert.equal(publish.getAttribute('aria-disabled'), 'true')
+  await fireEvent.click(publish)
+  for (let i = 0; i < 4; i++) await ui.tick()
+  assert.deepEqual(native.calls.filter((c) => ['PushBranch', 'CommitChanges', 'GetCommitPlan'].includes(c.name)), [])
+  // The bridge refuses the call itself, whatever a control does.
+  await assert.rejects(bridgeFor(get(activeSession)).pushBranch('worksrc', 'example/work-ahead', false), { name: 'ReadOnlyError' })
+  await assert.rejects(bridgeFor(get(activeSession)).commitChanges('worksrc', 'example/work-ahead', ['a'], 'x'), { name: 'ReadOnlyError' })
+  assert.deepEqual(native.calls.filter((c) => ['PushBranch', 'CommitChanges'].includes(c.name)), [])
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('a writable host publishes through its own session (#550)', async (t) => {
+  const writable = { ...remoteSession(remoteID), capabilities: { sshLaunch: true, gitWrites: true } }
+  const ui = await openWindow(t, { held: [writable] })
+  await ui.alphaLoads()
+  const { fireEvent, waitFor, within, window, native, alphaHistory, historyPage } = ui
+  const doc = window.document
+  const row = (key) => [...doc.querySelectorAll('.list-pane .repo-row')].find((el) => el.dataset.repoKey === key)
+  const page = () => doc.querySelector('section.clone-page')
+  await waitFor(() => assert.ok(row('worksrc/example/work-ahead')))
+  await fireEvent.click(row('worksrc/example/work-ahead'))
+  await waitFor(() => assert.ok(page()))
+  alphaHistory.resolve(historyPage('alpha-commit'))
+  await fireEvent.click(within(page()).getByRole('button', { name: 'History' }))
+  const publish = await waitFor(() => within(page().querySelector('.history-panel')).getByRole('button', { name: /^Publish 1 version/ }))
+  assert.ok(!publish.classList.contains('ro-off'))
+  assert.equal(within(page().querySelector('.history-panel')).queryByText('This host is read-only'), null)
+  await fireEvent.click(publish)
+  await waitFor(() => assert.deepEqual(native.calls.filter((c) => c.name === 'PushBranch').map((c) => [c.session, ...c.args]), [[remoteID, 'worksrc', 'example/work-ahead', false]]))
   assert.deepEqual(native.unexpected, [])
 })
 

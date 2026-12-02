@@ -10,6 +10,7 @@
   import { t } from '../i18n';
   import IdentityProof from './IdentityProof.svelte';
   import HistoryTab from './HistoryTab.svelte';
+  import SavePanel from './SavePanel.svelte';
   import type { HistoryLoader } from '../history';
   import Rich from '../Rich.svelte';
   import ErrorExplanation from './ErrorExplanation.svelte';
@@ -31,11 +32,16 @@
   export let onFixCredential: () => void;
   export let page = false;
   export let onExpand: (() => void) | null = null;
+  // onPull is the clone's fast-forward pull, behind Bring in updates (#550).
+  export let onPull: () => void = () => {};
 
   let selected: 'changes' | 'history' | 'identity' | undefined;
   $: tab = selected ?? (state.status === 'clean' ? 'identity' : 'changes');
 
   $: sc = (s: string) => statusColor(s, $themeStore);
+  // On the page the changed files are the save panel's (#550), unless a
+  // conflict needs the plain list of files to resolve.
+  $: savePanel = page && state.status !== 'conflict' && !!repoDetail && (repoDetail.changed.length > 0 || repoDetail.untracked.length > 0);
 
   function kindIcon(kind: string): string {
     return kind === 'deleted' ? '−' : kind === 'added' ? '+' : kind === 'renamed' ? '→' : '~';
@@ -65,7 +71,7 @@
   {#if tab === 'identity'}
     <!-- The identity read is independent of commit and file details. -->
   {:else if tab === 'history'}
-    <HistoryTab {history} {source} {repo} {state} {accountKey} {actions} />
+    <HistoryTab {history} {source} {repo} {state} {accountKey} {actions} {onPull} />
   {:else if detailLoading}
     <span class="detail-loading late-in">{$t('detail.loading')}</span>
   {:else if repoDetail?.problem || repoDetail?.error}
@@ -102,7 +108,10 @@
         </ul>
       {/if}
     {/if}
-    {#if repoDetail.changed.length > 0}
+    {#if savePanel}
+      <div class="detail-section-title">{$t('save.title')}</div>
+      <SavePanel {source} {repo} {state} {accountKey} {actions} />
+    {:else if repoDetail.changed.length > 0}
       <div class="detail-section-title">{$t('detail.changedFiles')} <span class="sbadge" style="color:{sc(countBadge('modified').color)}">{countBadge('modified').glyph}{repoDetail.changed.length}</span></div>
       {#each repoDetail.changed as file}
         <div class="detail-file">
@@ -111,7 +120,7 @@
         </div>
       {/each}
     {/if}
-    {#if repoDetail.untracked.length > 0}
+    {#if !savePanel && repoDetail.untracked.length > 0}
       <div class="detail-section-title">{$t('detail.newFilesUntracked')} <span class="sbadge" style="color:{sc(countBadge('untracked').color)}">{countBadge('untracked').glyph}{repoDetail.untracked.length}</span></div>
       {#each repoDetail.untracked as file}
         <div class="detail-file">

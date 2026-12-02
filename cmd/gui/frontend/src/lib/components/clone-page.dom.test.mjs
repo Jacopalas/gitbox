@@ -38,7 +38,7 @@ const historyPage = {
 }
 const olderPage = { rows: [{ hash: hash('a'), parents: [], author: 'Bo', time: 1600000000, subject: 'Older work', lane: 0, edges: [] }] }
 
-async function dashboard(t, { history = async (_s, _r, cursor) => (cursor ? olderPage : historyPage), reducedMotion = false, responses = {} } = {}) {
+async function dashboard(t, { history = async (_s, _r, cursor) => (cursor ? olderPage : historyPage), reducedMotion = false, responses = {}, rows: given } = {}) {
   const ui = await mount(t)
   const { App, render, fakeBridge, waitFor, window } = ui
   if (reducedMotion) {
@@ -47,7 +47,7 @@ async function dashboard(t, { history = async (_s, _r, cursor) => (cursor ? olde
   }
   // The target is behind, so it offers Pull; Gitbox could not repair its
   // settings (Reconcile below), so it offers Retry repair.
-  const rows = [status(target, 'behind'), status(other, 'dirty')]
+  const rows = given ?? [status(target, 'behind'), status(other, 'dirty')]
   const detail = (repo) => ({ branch: `${repo.split('/')[1]}-branch`, ahead: 0, behind: 2, changed: [], untracked: [], incoming: [] })
   const native = fakeBridge(window, {
     MarkStartup: async () => {},
@@ -553,4 +553,129 @@ test('a writable host switches from the History menu; a read-only host locks it 
   assert.equal(native.calls.filter((c) => c.name === 'PreviewSwitch').length, previews, 'no preflight for a refused call')
   await assert.rejects(bridgeFor(defaultBundle).switchBranch(source, target, 'origin/topic', true), (e) => e.name === 'ReadOnlyError')
   assert.equal(native.calls.filter((c) => c.name === 'SwitchBranch').length, 1)
+})
+
+// Save and publish (#550): the identity, files, checks and description of a
+// save; the shortcut; a check that locks Save version with one sentence; the
+// publish track; the confirmation of a new branch; and Bring in updates.
+const plan = (extra = {}) => ({
+  account, name: 'Demo User', email: 'demo@example.invalid', branch: 'main',
+  files: [{ path: 'README.md', kind: 'modified' }, { path: 'notes/new.txt', kind: 'untracked' }], ...extra,
+})
+const dirtyDetail = async (_s, repo) => ({ branch: 'main', ahead: 0, behind: 0, changed: [{ kind: 'modified', path: 'README.md' }], untracked: ['notes/new.txt'], incoming: [], repo })
+
+test('Save version commits the ticked files from the Changes tab, and new files start unticked (#550)', async (t) => {
+  const message = 'Añade la guía\n\nSegunda línea: ñandú, 日本'
+  const ui = await dashboard(t, { responses: { GetRepoDetail: dirtyDetail, GetCommitPlan: async () => plan(), CommitChanges: async () => ({ hash: 'a'.repeat(40) }) } })
+  const { fireEvent, waitFor, within, row, page, native } = ui
+  await fireEvent.click(row(otherKey))
+  const save = await waitFor(() => {
+    const found = page()?.querySelector('form.save')
+    assert.ok(found && within(found).getByText('Demo User'))
+    return found
+  })
+  const panel = within(save)
+  assert.ok(panel.getByText('Saved as'))
+  assert.ok(panel.getByText('demo@example.invalid'))
+  const box = (path) => panel.getByText(path).closest('label').querySelector('input[type="checkbox"]')
+  assert.equal(box('README.md').checked, true)
+  assert.equal(box('notes/new.txt').checked, false, 'a new file starts unticked')
+  assert.equal(save.querySelectorAll('.checks li.ok').length, 5, 'every check passes, in green')
+  assert.ok(panel.getByText('On the branch main'))
+  const button = panel.getByRole('button', { name: /^Save version/ })
+  assert.equal(button.disabled, true, 'a version needs a description')
+  assert.ok(within(button).getByText('commit'))
+
+  const field = panel.getByPlaceholderText('What changed?')
+  await fireEvent.input(field, { target: { value: message } })
+  await waitFor(() => assert.equal(button.disabled, false))
+  await fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true })
+  await waitFor(() => assert.deepEqual(native.calls.filter((c) => c.name === 'CommitChanges').map((c) => c.args), [[source, other, ['README.md'], message]]))
+  await waitFor(() => assert.equal(field.value, ''))
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('a check that fails locks Save version with one sentence (#550)', async (t) => {
+  const ui = await dashboard(t, { responses: { GetCommitPlan: async () => plan({ blocked: 'partially_staged' }), CommitChanges: async () => ({}) } })
+  const { fireEvent, waitFor, within, row, page, native } = ui
+  await fireEvent.click(row(otherKey))
+  await waitFor(() => assert.ok(page()))
+  await fireEvent.click(within(page()).getByRole('button', { name: 'History' }))
+  const panel = await waitFor(() => {
+    const found = page().querySelector('.history-panel form.save')
+    assert.ok(found && within(found).getByText(/^A file has some changes staged and others not/))
+    return found
+  })
+  assert.ok(panel.querySelector('.locked .lock'))
+  assert.equal(panel.querySelectorAll('.checks li.ok').length, 4)
+  assert.ok(within(panel).getByText('No file staged in part').closest('li').querySelector('.lock'))
+  const button = within(panel).getByRole('button', { name: /^Save version/ })
+  assert.equal(button.disabled, true)
+  await fireEvent.keyDown(within(panel).getByPlaceholderText('What changed?'), { key: 'Enter', metaKey: true })
+  assert.deepEqual(native.calls.filter((c) => c.name === 'CommitChanges'), [])
+  // The Git terms toggle applies to the panel too.
+  assert.ok(within(button).getByText('commit'))
+  await fireEvent.click(within(page()).getByRole('switch', { name: 'Git terms' }))
+  await waitFor(() => assert.equal(within(button).queryByText('commit'), null))
+})
+
+test('Publish slides the cloud to where the published copy will reach, and explains a refusal (#550)', async (t) => {
+  const answer = Promise.withResolvers()
+  const ui = await dashboard(t, {
+    rows: [status(target, 'ahead', { ahead: 2 }), status(other, 'dirty')],
+    responses: { PushBranch: () => answer.promise },
+  })
+  const { fireEvent, waitFor, within, row, page, native } = ui
+  await fireEvent.click(row(targetKey))
+  await waitFor(() => assert.ok(page()))
+  await fireEvent.click(within(page()).getByRole('button', { name: 'History' }))
+  const panel = await waitFor(() => {
+    const found = page().querySelector('.history-panel')
+    assert.ok(found && within(found).getByText(/^Publishing only adds/))
+    return found
+  })
+  const track = panel.querySelector('.track')
+  assert.equal(track.querySelectorAll('.ring').length, 2)
+  const publish = within(panel).getByRole('button', { name: /^Publish 2 versions/ })
+  assert.ok(within(publish).getByText('push'))
+  await fireEvent.mouseEnter(publish)
+  assert.ok(track.classList.contains('hover'), 'hovering shows the ghost cloud')
+  await fireEvent.click(publish)
+  await waitFor(() => assert.ok(track.classList.contains('sliding')))
+  assert.deepEqual(native.calls.filter((c) => c.name === 'PushBranch').map((c) => c.args), [[source, target, false]])
+  answer.resolve({ problem: { code: 'git.protected_branch', hint: 'error.git.protected_branch' } })
+  await waitFor(() => assert.ok(within(panel).getByText('Protected branch')))
+  assert.ok(!track.classList.contains('sliding'), 'the cloud goes back')
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('a branch with no published copy asks before it publishes, and incoming versions come in with the pull (#550)', async (t) => {
+  const ui = await dashboard(t, {
+    rows: [status(target, 'behind'), status(other, 'no upstream')],
+    responses: { PushBranch: async () => ({}) },
+  })
+  const { fireEvent, waitFor, within, row, page, native } = ui
+  await fireEvent.click(row(otherKey))
+  await waitFor(() => assert.ok(page()))
+  await fireEvent.click(within(page()).getByRole('button', { name: 'History' }))
+  const panel = await waitFor(() => {
+    const found = page().querySelector('.history-panel')
+    assert.ok(found && within(found).getByRole('button', { name: /^Publish this branch/ }))
+    return found
+  })
+  await fireEvent.click(within(panel).getByRole('button', { name: /^Publish this branch/ }))
+  assert.deepEqual(native.calls.filter((c) => c.name === 'PushBranch'), [], 'nothing is published before the yes')
+  await waitFor(() => assert.ok(within(panel).getByText('Gitbox will create main on origin and follow it from now on.')))
+  await fireEvent.click(within(panel).getByRole('button', { name: 'Publish to origin' }))
+  await waitFor(() => assert.deepEqual(native.calls.filter((c) => c.name === 'PushBranch').map((c) => c.args), [[source, other, true]]))
+
+  await fireEvent.click(within(page()).getByRole('button', { name: 'Back to the list' }))
+  await waitFor(() => assert.equal(page(), null))
+  await fireEvent.click(row(targetKey))
+  await waitFor(() => assert.ok(page()))
+  await fireEvent.click(within(page()).getByRole('button', { name: 'History' }))
+  const update = await waitFor(() => within(page().querySelector('.history-panel')).getByRole('button', { name: /^Bring in updates/ }))
+  assert.ok(within(update).getByText('pull --ff-only'))
+  await fireEvent.click(update)
+  await waitFor(() => assert.deepEqual(native.calls.filter((c) => c.name === 'PullRepo').map((c) => c.args), [[source, target]]))
 })

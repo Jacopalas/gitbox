@@ -308,6 +308,22 @@ export interface SwitchCheck { block?: SwitchBlock; branch: string; worktree?: s
 // What a switch did: refused when check.block is set. files is -1 when
 // they could not be counted.
 export interface SwitchResult { check: SwitchCheck; previous?: string; files: number }
+// The save panel and its two writes (#550; cmd/gui/commit.go). blocked and a
+// problem's code name a sentence of the catalog: error.git.<blocked>, and a
+// problem's hint.
+export interface CommitFile { path: string; origPath?: string; kind: 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' }
+export interface WriteProblem { code?: string; hint?: string; detail?: string }
+export interface CommitPlan {
+  account: string;
+  name: string;
+  email: string;
+  branch: string;
+  blocked?: string;
+  files: CommitFile[] | null;
+  problem?: WriteProblem;
+}
+export interface CommitResult { hash?: string; problem?: WriteProblem }
+export interface PushResult { problem?: WriteProblem }
 
 // A clone found under a root that the config doesn't track (#149).
 export interface OrphanRepoDTO {

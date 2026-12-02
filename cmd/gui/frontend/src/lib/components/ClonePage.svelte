@@ -34,7 +34,7 @@
   <RepoDetail page {state} {repoDetail} {detailLoading} {history} {accountKey} actions={repoActions(rowSourceKey, repoName, state, true, accountStatus)}
     issueActions={repoActions(rowSourceKey, repoName, state, false, accountStatus)}
     source={rowSourceKey} repo={repoName} credentialStatus={credentialStatuses[accountKey ?? '']}
-    onFixCredential={() => fixProofCredential(accountKey || rowSourceKey)} />
+    onFixCredential={() => fixProofCredential(accountKey || rowSourceKey)} onPull={() => rowProps.syncRepo(rowSourceKey, repoName)} />
 </section>
 
 <style>

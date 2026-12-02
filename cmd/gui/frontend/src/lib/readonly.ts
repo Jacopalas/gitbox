@@ -25,7 +25,8 @@ export interface Capabilities {
   savesLayout: boolean;
   sshLaunch: boolean;
   // gitWrites: the session changes its clones with Git, as the branch
-  // switch does (#549); a read-only host does not.
+  // switch (#549), the commit and the push (#550) do; a read-only host does
+  // not.
   gitWrites: boolean;
 }
 
@@ -46,8 +47,9 @@ export const REMOTE_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
 // are the launches with no remote equivalent (the file manager, the account
 // folder and the host's config files: the Go side refuses them with
 // not_available_remote), autostart, which a remote session keeps off, and
-// the branch switch (#549), which a read-only host refuses: a host's
-// greeting says whether it is one, and gitWrites follows. A mutation a
+// the Git writes, which a read-only host refuses: the branch switch (#549),
+// save and publish with the save panel's plan (#550). A host's greeting
+// says whether it is read-only, and gitWrites follows. A mutation a
 // remote server does not serve would need allCalls. The
 // editor, terminal and AI harness launches open the host's folders over
 // ssh (#243), and the harness refresh is a read. Every other call is a
@@ -59,6 +61,9 @@ export const BLOCKED_WITHOUT: Readonly<Record<string, keyof Capabilities>> = Obj
   openRepoConfigInEditor: 'localEditor',
   setAutostart: 'autostart',
   switchBranch: 'gitWrites',
+  getCommitPlan: 'gitWrites',
+  commitChanges: 'gitWrites',
+  pushBranch: 'gitWrites',
 });
 
 // READ_ONLY_BLOCKED are the calls a session can refuse.

@@ -15,7 +15,7 @@ import { mount } from '../testing/mount.mjs'
 const alias = 'alpha'
 const remoteID = `remote:${alias}`
 
-const LOCAL = { fileManager: true, localEditor: true, folderPicker: true, gcm: true, autostart: true, recipes: true, diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false }
+const LOCAL = { fileManager: true, localEditor: true, folderPicker: true, gcm: true, autostart: true, recipes: true, diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false, gitWrites: true }
 
 function snapshot(account, source) {
   return {

@@ -17,8 +17,8 @@ const servedBlock = server.slice(server.indexOf('var servedMethods = []string{')
 const served = new Set([...servedBlock.slice(0, servedBlock.indexOf('\n}\n')).matchAll(/^\t"(\w+)",$/gm)].map((m) => lower(m[1])));
 const UNAVAILABLE = ['openInExplorer', 'openAccountFolder', 'openFileInEditor', 'openRepoConfigInEditor'];
 const REMOTE_OFF = ['setAutostart'];
-// A read-only host refuses the Git writes it serves (#549).
-const GIT_WRITES = ['switchBranch'];
+// A read-only host refuses the Git writes it serves: the switch (#549), save and publish (#550).
+const GIT_WRITES = ['switchBranch', 'getCommitPlan', 'commitChanges', 'pushBranch'];
 
 test('I block a blocked call in a remote session and let it through otherwise', async () => {
   const seen = [];
@@ -44,7 +44,8 @@ test('I block exactly the mutations the server does not serve', () => {
     if (!bridgeCalls.has(name)) continue;
     if (served.has(name)) {
       servedMutations++;
-      assert.ok(GIT_WRITES.includes(name) || !ro.READ_ONLY_BLOCKED.has(name), `${name} is served but still blocked`);
+// A read-only host refuses the Git writes it serves: the switch (#549), save and publish (#550).
+const GIT_WRITES = ['switchBranch', 'getCommitPlan', 'commitChanges', 'pushBranch'];
     } else {
       assert.ok(ro.READ_ONLY_BLOCKED.has(name), `${name} changes the host and is not served, but is not blocked`);
     }
@@ -53,6 +54,14 @@ test('I block exactly the mutations the server does not serve', () => {
   const expected = new Set([...mutating.filter((name) => bridgeCalls.has(name) && !served.has(name)), ...UNAVAILABLE, ...REMOTE_OFF, ...GIT_WRITES]);
   assert.deepEqual([...ro.READ_ONLY_BLOCKED].sort(), [...expected].sort());
   for (const name of ro.READ_ONLY_BLOCKED) assert.ok(bridgeCalls.has(name), `${name} is blocked but is not a bridge call`);
+});
+
+test('a host is read-only for save and publish only when its session lacks gitWrites (#550)', () => {
+  for (const name of GIT_WRITES) {
+    assert.equal(ro.isBlocked(name, ro.LOCAL_CAPABILITIES), false, name);
+    assert.equal(ro.isBlocked(name, { ...ro.REMOTE_CAPABILITIES, gitWrites: true }), false, `${name} on a writable host`);
+    assert.equal(ro.isBlocked(name, { ...ro.REMOTE_CAPABILITIES, gitWrites: false }), true, `${name} on a read-only host`);
+  }
 });
 
 test('I block a call only in a remote session', () => {
