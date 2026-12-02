@@ -126,7 +126,7 @@ Click or right-click a branch label to open its menu; right-click a version to o
 - Another folder of the clone, a linked worktree, has that branch open. The entry names the folder.
 - A remote branch whose name a local branch already has: switch to the local branch.
 
-A remote branch without a local branch becomes a local branch that tracks it. Gitbox checks again right before it switches, so a change made after the menu opened still stops it. After a switch, a message says how many files in the folder changed and offers **Go back**, which switches back to the previous branch with the same checks, and **You are here** moves to the new branch. In a host's tab the switch is locked: Gitbox switches branches only on this computer.
+A remote branch without a local branch becomes a local branch that tracks it. Gitbox checks again right before it switches, so a change made after the menu opened still stops it. After a switch, a message says how many files in the folder changed and offers **Go back**, which switches back to the previous branch with the same checks, and **You are here** moves to the new branch. In a host's tab the switch runs on the host. A read-only host locks it, with the read-only reason.
 
 **Git configuration** shows **Explained contents of .git/config**: each value Git uses for the commit author, the fetch URL, the credential helpers and the sign-in username, with its source. A value that differs from the account is highlighted with the reason, such as a `user.email` in the repository config. **Repair** applies Gitbox's clone maintenance, **Fix credential** opens the credential screen (also offered when the last check failed or the token expires within 14 days), **Open .git/config** opens the file, and **Check again** rereads it.
 
