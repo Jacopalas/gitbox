@@ -18,7 +18,7 @@
   $: repoName = repoKey.slice(repoKey.indexOf('/') + 1);
   $: state = $repoStates[repoKey] || { status: 'unknown' as const, progress: 0, behind: 0, modified: 0, untracked: 0, ahead: 0 };
   $: accountKey = $sources[rowSourceKey]?.account;
-  $: ({ expandedRepo: _open, repoDetail, detailLoading, inlineDetail: _inline, expandClone: _expand, findWorkspaceFolder: _find, repoActions, credentialStatuses, fixProofCredential, ...shared } = rowProps);
+  $: ({ expandedRepo: _open, repoDetail, detailLoading, history, inlineDetail: _inline, expandClone: _expand, findWorkspaceFolder: _find, repoActions, credentialStatuses, fixProofCredential, ...shared } = rowProps);
   $: accountStatus = credentialStatuses[accountKey]?.status;
 </script>
 
@@ -31,7 +31,7 @@
         {state} rowOpensDetail={false} showAccount />
     </div>
   </header>
-  <RepoDetail page {state} {repoDetail} {detailLoading} {accountKey} actions={repoActions(rowSourceKey, repoName, state, true, accountStatus)}
+  <RepoDetail page {state} {repoDetail} {detailLoading} {history} {accountKey} actions={repoActions(rowSourceKey, repoName, state, true, accountStatus)}
     issueActions={repoActions(rowSourceKey, repoName, state, false, accountStatus)}
     source={rowSourceKey} repo={repoName} credentialStatus={credentialStatuses[accountKey ?? '']}
     onFixCredential={() => fixProofCredential(accountKey || rowSourceKey)} />

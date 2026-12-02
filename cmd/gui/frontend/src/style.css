@@ -129,6 +129,7 @@ body {
 /* ── Theme tokens ── */
 [data-theme="dark"] {
   --bg-base: #09090b; --bg-card: #18181b; --bg-hover: #27272a;
+  --here: #67d4ec; --here-rgb: 103, 212, 236; --lane: #52525b; --lane-main: #d4d4d8;
   --bg-row-hover: #3f3f46;
   --border: #27272a; --border-hover: #3f3f46;
   --text-primary: #fafafa; --text-secondary: #b4b4bd; --text-muted: #8e8e99; --text-dim: #71717a;
@@ -152,6 +153,7 @@ body {
 }
 [data-theme="light"] {
   --bg-base: #fafafa; --bg-card: #ffffff; --bg-hover: #f4f4f5;
+  --here: #0e7490; --here-rgb: 14, 116, 144; --lane: #c4c4cc; --lane-main: #52525b;
   --bg-row-hover: #d4d4d8;
   --border: #e4e4e7; --border-hover: #d4d4d8;
   --text-primary: #18181b; --text-secondary: #52525b; --text-muted: #71717a; --text-dim: #a1a1aa;

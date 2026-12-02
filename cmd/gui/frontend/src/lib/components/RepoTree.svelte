@@ -30,7 +30,7 @@
   // account view do, Needs attention does not.
   export let showWorktrees = false;
 
-  $: ({ expandedRepo, repoDetail, detailLoading, inlineDetail, expandClone, findWorkspaceFolder, repoActions, credentialStatuses, fixProofCredential, ...shared } = rowProps);
+  $: ({ expandedRepo, repoDetail, detailLoading, history, inlineDetail, expandClone, findWorkspaceFolder, repoActions, credentialStatuses, fixProofCredential, ...shared } = rowProps);
 </script>
 
 {#each rows as { key, sourceKey: rowSourceKey, repoName, depth, childCount, descendants, placeholders, placeholder } (key)}
@@ -47,7 +47,7 @@
     isContainer={!!$sources[rowSourceKey]?.repos[repoName]?.container} {state} rowOpensDetail={opensDetail(state.status)}
     {showAccount} parentLabel={parentLabels[repoKey] || ''} {fadeHealthy} open={expandedRepo === repoKey} />
   {#if expandedRepo === repoKey && inlineDetail}
-    <RepoDetail {state} {repoDetail} {detailLoading} {accountKey} onExpand={expandClone} actions={repoActions(rowSourceKey, repoName, state, true, accountStatus)}
+    <RepoDetail {state} {repoDetail} {detailLoading} {history} {accountKey} onExpand={expandClone} actions={repoActions(rowSourceKey, repoName, state, true, accountStatus)}
       issueActions={repoActions(rowSourceKey, repoName, state, false, accountStatus)}
       source={rowSourceKey} repo={repoName} credentialStatus={credentialStatuses[accountKey]}
       onFixCredential={() => fixProofCredential(accountKey || rowSourceKey)} />

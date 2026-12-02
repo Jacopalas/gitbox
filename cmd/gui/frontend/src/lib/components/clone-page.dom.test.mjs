@@ -22,9 +22,29 @@ function status(repo, state, extra = {}) {
   }
 }
 
-async function dashboard(t) {
+// The history of the target (#548), newest first: two incoming commits on
+// origin/main, then main, where HEAD is, and its first version. Older
+// history waits behind the cursor.
+const hash = (n) => n.repeat(40).slice(0, 40)
+const historyRows = [
+  { hash: hash('e'), parents: [hash('d')], author: 'Ana', time: 1700000400, subject: 'Incoming two', lane: 0, edges: [{ from: 0, to: 0, kind: 'out', incoming: true }], incoming: true },
+  { hash: hash('d'), parents: [hash('c')], author: 'Ana', time: 1700000300, subject: 'Incoming one', lane: 0, edges: [{ from: 0, to: 0, kind: 'in', incoming: true }, { from: 0, to: 0, kind: 'out', incoming: true }], incoming: true },
+  { hash: hash('c'), parents: [hash('b')], author: 'Bo', time: 1700000200, subject: 'Main work', lane: 0, edges: [{ from: 0, to: 0, kind: 'in' }, { from: 0, to: 0, kind: 'out', main: true }], main: true },
+  { hash: hash('b'), parents: [], author: 'Bo', time: 1700000100, subject: 'First version', lane: 0, edges: [{ from: 0, to: 0, kind: 'in', main: true }], main: true },
+]
+const historyPage = {
+  rows: historyRows, head: 'main', headHash: hash('c'), upstream: 'origin/main', upstreamHash: hash('e'), next: 'cursor-1',
+  branches: [{ name: 'main', remote: false, hash: hash('c') }, { name: 'origin/main', remote: true, hash: hash('e') }],
+}
+const olderPage = { rows: [{ hash: hash('a'), parents: [], author: 'Bo', time: 1600000000, subject: 'Older work', lane: 0, edges: [] }] }
+
+async function dashboard(t, { history = async (_s, _r, cursor) => (cursor ? olderPage : historyPage), reducedMotion = false } = {}) {
   const ui = await mount(t)
   const { App, render, fakeBridge, waitFor, window } = ui
+  if (reducedMotion) {
+    const media = window.matchMedia
+    window.matchMedia = (query) => Object.assign(media(query), { matches: query.includes('reduced-motion') })
+  }
   // The target is behind, so it offers Pull; Gitbox could not repair its
   // settings (Reconcile below), so it offers Retry repair.
   const rows = [status(target, 'behind'), status(other, 'dirty')]
@@ -67,6 +87,7 @@ async function dashboard(t) {
     ListRemotes: async () => ({ remotes: [], remoteEditors: [] }),
     GetAllStatus: async () => rows,
     GetRepoDetail: async (_source, repo) => detail(repo),
+    GetRepoHistory: history,
     GetIdentityProof: async () => ({ git: {} }),
     CredentialVerify: async () => ({ primary: 'ok', pat: 'none', status: 'ok' }),
     FetchRepo: async () => {},
@@ -129,9 +150,9 @@ test('activating a clone opens its page; Back and Esc return to the list where i
   assert.ok(within(page().querySelector('header')).getByText(/Behind/i))
   await waitFor(() => assert.ok(tabs.getByText('target-branch')))
   assert.deepEqual(native.calls.filter((c) => c.name === 'GetRepoDetail').map((c) => c.args), [[source, target]])
-  // History waits for its own task.
+  // History reads the clone's graph.
   await fireEvent.click(tabs.getByRole('button', { name: 'History' }))
-  assert.ok(tabs.getByText('The history of this clone will appear here.'))
+  await waitFor(() => assert.ok(tabs.getByText('Main work')))
   // The page takes the focus to Back.
   assert.equal(doc.activeElement, tabs.getByRole('button', { name: 'Back to the list' }))
 
@@ -250,4 +271,110 @@ test('the temporary switch shows the open clone as a full page, beside the list 
 
   // The choice is kept for the next start.
   assert.equal(window.localStorage.getItem('gitbox.temporary.cloneLayout'), 'inline')
+})
+
+test('the History tab draws the clone\'s graph, its marks and its next step, and loads older history (#548)', async (t) => {
+  const ui = await dashboard(t)
+  const { fireEvent, waitFor, within, row, page, native, window } = ui
+  await fireEvent.click(row(targetKey))
+  await waitFor(() => assert.ok(page()))
+  const tabs = within(page())
+  await fireEvent.click(tabs.getByRole('button', { name: 'History' }))
+  await waitFor(() => assert.ok(tabs.getByText('Main work')))
+  const reads = () => native.calls.filter((c) => c.name === 'GetRepoHistory').map((c) => c.args)
+  assert.deepEqual(reads(), [[source, target, '']])
+
+  const rowOf = (subject) => tabs.getByText(subject).closest('.history-row')
+  // HEAD's commit: You are here, in the accent colour with its halo, on main.
+  const here = within(rowOf('Main work'))
+  assert.ok(here.getByText('You are here'))
+  assert.ok(here.getByText('HEAD'))
+  assert.ok(here.getByText('ccccccc'))
+  assert.ok(here.getByText('main'))
+  assert.equal(page().querySelectorAll('.node.here').length, 1)
+  assert.ok(rowOf('Main work').querySelector('.node.here') && rowOf('Main work').querySelector('.halo'))
+  // The upstream's commit carries the cloud mark; the incoming commits are dashed ghosts.
+  assert.ok(within(rowOf('Incoming two')).getByRole('img', { name: 'Your published copy reaches here' }))
+  assert.ok(within(rowOf('Incoming two')).getByText('origin/main'))
+  for (const subject of ['Incoming two', 'Incoming one']) {
+    assert.ok(within(rowOf(subject)).getByText('Incoming'), subject)
+    assert.ok(rowOf(subject).querySelector('.node.ghost'), subject)
+    assert.ok(rowOf(subject).querySelector('path.edge.dashed'), subject)
+  }
+  assert.equal(rowOf('First version').querySelector('.node.ghost'), null)
+  // The incoming colour is the clone list's Behind colour.
+  const behind = row(targetKey).querySelector('.status-text').style.color
+  assert.ok(behind)
+  assert.equal(rowOf('Incoming one').querySelector('.node.ghost').style.stroke, behind)
+  // The side panel names the next step.
+  const panel = within(page().querySelector('.history-panel'))
+  assert.ok(panel.getByText('Updates to bring in'))
+  assert.ok(panel.getByText(/^2 new versions are waiting/))
+  assert.ok(panel.getByText('behind'))
+
+  // The Git terms toggle starts on; off, the terms and hashes go, and the choice is kept.
+  const toggle = tabs.getByRole('switch', { name: 'Git terms' })
+  assert.equal(toggle.checked, true)
+  await fireEvent.click(toggle)
+  await waitFor(() => assert.equal(here.queryByText('HEAD'), null))
+  assert.equal(here.queryByText('ccccccc'), null)
+  assert.equal(panel.queryByText('behind'), null)
+  assert.ok(here.getByText('You are here'), 'the plain label stays')
+  assert.equal(window.localStorage.getItem('gitbox.gitTerms'), 'off')
+  await fireEvent.click(toggle)
+  await waitFor(() => assert.ok(here.getByText('HEAD')))
+
+  // Older history comes on request, from the page's cursor, until there is no more.
+  await fireEvent.click(tabs.getByRole('button', { name: 'Load older history' }))
+  await waitFor(() => assert.ok(tabs.getByText('Older work')))
+  assert.deepEqual(reads(), [[source, target, ''], [source, target, 'cursor-1']])
+  assert.equal(tabs.queryByRole('button', { name: 'Load older history' }), null)
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('thousands of loaded commits draw only the rows on screen (#548)', async (t) => {
+  const many = Array.from({ length: 3000 }, (_, i) => ({
+    hash: String(i).padStart(40, '0'), parents: i < 2999 ? [String(i + 1).padStart(40, '0')] : [], author: 'Ana', time: 1700000000 - i,
+    subject: `Commit ${i}`, lane: 0, edges: [...(i ? [{ from: 0, to: 0, kind: 'in' }] : []), ...(i < 2999 ? [{ from: 0, to: 0, kind: 'out' }] : [])],
+  }))
+  const ui = await dashboard(t, { history: async () => ({ rows: many, head: 'main', headHash: many[0].hash, branches: [] }) })
+  const { fireEvent, waitFor, within, row, page } = ui
+  await fireEvent.click(row(targetKey))
+  await waitFor(() => assert.ok(page()))
+  await fireEvent.click(within(page()).getByRole('button', { name: 'History' }))
+  await waitFor(() => assert.ok(within(page()).getByText('Commit 0')))
+  const list = page().querySelector('.history-list')
+  assert.equal(page().querySelector('.history-space').style.height, `${3000 * 44}px`)
+  assert.ok(page().querySelectorAll('.history-row').length < 50, `${page().querySelectorAll('.history-row').length} rows drawn`)
+
+  list.scrollTop = 44 * 1500
+  await fireEvent.scroll(list)
+  await waitFor(() => assert.ok(within(page()).getByText('Commit 1500')))
+  assert.equal(within(page()).queryByText('Commit 0'), null)
+  const drawn = page().querySelectorAll('.history-row')
+  assert.ok(drawn.length < 50)
+  const at = [...drawn].find((el) => el.textContent.includes('Commit 1500'))
+  assert.equal(at.style.transform, `translateY(${1500 * 44}px)`)
+  assert.equal(at.getAttribute('aria-posinset'), '1501')
+})
+
+test('a dirty clone shows its unsaved changes above HEAD; reduced motion fades (#548)', async (t) => {
+  const ui = await dashboard(t, { reducedMotion: true })
+  const { fireEvent, waitFor, within, row, page } = ui
+  await fireEvent.click(row(otherKey))
+  await waitFor(() => assert.ok(page()))
+  const tabs = within(page())
+  await fireEvent.click(tabs.getByRole('button', { name: 'History' }))
+  await waitFor(() => assert.ok(tabs.getByText('Main work')))
+  const unsaved = page().querySelector('.history-row.unsaved-row')
+  assert.ok(within(unsaved).getByText('Unsaved changes'))
+  assert.ok(within(unsaved).getByText('working tree'))
+  assert.ok(within(unsaved).getByText('1 file'))
+  assert.ok(unsaved.querySelector('.node.unsaved'))
+  const headRow = tabs.getByText('Main work').closest('.history-row')
+  assert.equal(Number(unsaved.getAttribute('aria-posinset')) + 1, Number(headRow.getAttribute('aria-posinset')), 'the unsaved node sits right above HEAD')
+  const panel = within(page().querySelector('.history-panel'))
+  assert.ok(panel.getByText('Unsaved changes'))
+  assert.ok(panel.getByText(/^1 file changed since the last saved version/))
+  assert.ok(page().querySelector('.history.reduced'))
 })

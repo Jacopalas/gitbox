@@ -3,6 +3,7 @@
 
   import type { ErrorActions } from '../explain';
   import type { PRSelection } from '../pr-status';
+  import type { HistoryLoader } from '../history';
 
   // RowProps is what every row shares with its list: App builds it once and
   // each view passes it down unchanged. The detail fields feed RepoTree, the
@@ -24,6 +25,8 @@
     expandedRepo: string | null;
     repoDetail: RepoDetailView | null;
     detailLoading: boolean;
+    // The open clone's History tab (#548), kept by the session's shell.
+    history: HistoryLoader;
     // TEMPORARY (#547): the inline layout draws the open clone below its
     // row, with a button that opens it as a page (expandClone).
     inlineDetail: boolean;

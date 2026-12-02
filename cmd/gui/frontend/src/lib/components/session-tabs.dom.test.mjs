@@ -92,6 +92,9 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
   // alpha's answer for a clone's details, held until a test gives it (#547).
   const alphaDetail = Promise.withResolvers()
   const details = (branch) => ({ branch, ahead: 0, behind: 2, changed: [], untracked: [], incoming: [] })
+  // alpha's first page of a clone's history, held the same way (#548).
+  const alphaHistory = Promise.withResolvers()
+  const historyPage = (subject) => ({ rows: [{ hash: 'f'.repeat(40), parents: [], author: 'Ana', time: 1700000000, subject, lane: 0, edges: [] }], head: 'main', headHash: 'f'.repeat(40), branches: [] })
   const common = {
     MarkStartup: async () => {},
     // The main window: tabs are its default, as Go reports it (#389).
@@ -149,6 +152,7 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
     GetAllStatus: async () => homeRows,
     GetPRSettings: async () => ({ enabled: true, includeDrafts: false }),
     GetRepoDetail: async () => details('home-branch'),
+    GetRepoHistory: async () => historyPage('home-commit'),
     GetIdentityProof: async () => ({ git: {} }),
   }
   const native = fakeBridge(window, common, {}, {
@@ -160,6 +164,7 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
       RefreshStatus: async () => { emit('status:updated', workRows, remoteID) },
       GetPRSettings: async () => ({ enabled: false, includeDrafts: false }),
       GetRepoDetail: () => alphaDetail.promise,
+      GetRepoHistory: () => alphaHistory.promise,
     },
     // A second host, for the tab order and the tab keys (#460); the rest of
     // its answers are the shared ones.
@@ -194,7 +199,7 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
   }
   // setView is SetViewMode: Go records the mode and tells the window.
   const setView = (next) => { mode = next; emit('session:view', next) }
-  return { ...ui, native, go, emit, tab, tablist, pill, alphaLoads, setView, requestManage, tabOrders, alphaDetail, details }
+  return { ...ui, native, go, emit, tab, tablist, pill, alphaLoads, setView, requestManage, tabOrders, alphaDetail, details, alphaHistory, historyPage }
 }
 
 // chooseHost picks alias in the + menu of the tabs (#474), or in pill view
@@ -351,6 +356,45 @@ test('a clone page shows its host\'s data, and a load started in one tab ends in
   await waitFor(() => assert.ok(page() && within(page()).queryByText('alpha-branch')))
   assert.equal(page().getAttribute('aria-label'), 'Clone example/work-behind')
   assert.ok(!text(window).includes('home-branch'))
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('a history page started on a host lands on that host, and is there on the way back (#548)', async (t) => {
+  const ui = await tabbedWindow(t)
+  const { fireEvent, waitFor, within, window, tab, native, alphaDetail, details, alphaHistory, historyPage } = ui
+  const doc = window.document
+  const row = (key) => [...doc.querySelectorAll('.list-pane .repo-row')].find((el) => el.dataset.repoKey === key)
+  const page = () => doc.querySelector('section.clone-page')
+  const reads = () => native.calls.filter((c) => c.name === 'GetRepoHistory').map((c) => [c.session, ...c.args])
+
+  await waitFor(() => assert.ok(row('worksrc/example/work-behind')))
+  await fireEvent.click(row('worksrc/example/work-behind'))
+  await waitFor(() => assert.ok(page()))
+  alphaDetail.resolve(details('alpha-branch'))
+  await fireEvent.click(within(page()).getByRole('button', { name: 'History' }))
+  await waitFor(() => assert.deepEqual(reads(), [[remoteID, 'worksrc', 'example/work-behind', '']]))
+
+  // This computer comes on screen before alpha answers; alpha's page stays with alpha.
+  await fireEvent.click(tab('local'))
+  await waitFor(() => assert.ok(text(window).includes('homesrc')))
+  alphaHistory.resolve(historyPage('alpha-commit'))
+  for (let i = 0; i < 6; i++) await ui.tick()
+  assert.ok(!text(window).includes('alpha-commit'))
+
+  // This computer's clone reads its history through its own session.
+  await fireEvent.click(row('homesrc/example/home-dirty'))
+  await waitFor(() => assert.ok(page()))
+  await fireEvent.click(within(page()).getByRole('button', { name: 'History' }))
+  await waitFor(() => assert.ok(within(page()).getByText('home-commit')))
+  assert.deepEqual(reads().at(-1), [undefined, 'homesrc', 'example/home-dirty', ''])
+
+  // Back on alpha: its History tab shows the page alpha answered, read once.
+  await fireEvent.click(tab(remoteID))
+  await waitFor(() => assert.ok(page()))
+  await fireEvent.click(within(page()).getByRole('button', { name: 'History' }))
+  await waitFor(() => assert.ok(within(page()).queryByText('alpha-commit')))
+  assert.ok(!text(window).includes('home-commit'))
+  assert.equal(reads().filter((r) => r[0] === remoteID).length, 1)
   assert.deepEqual(native.unexpected, [])
 })
 

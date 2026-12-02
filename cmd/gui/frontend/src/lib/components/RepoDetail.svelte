@@ -9,6 +9,8 @@
   import { statusColor, countBadge } from '../status';
   import { t } from '../i18n';
   import IdentityProof from './IdentityProof.svelte';
+  import HistoryTab from './HistoryTab.svelte';
+  import type { HistoryLoader } from '../history';
   import Rich from '../Rich.svelte';
   import ErrorExplanation from './ErrorExplanation.svelte';
   import { errorInfo, repoIssue } from '../explain';
@@ -18,6 +20,7 @@
   export let state: RepoState;
   export let repoDetail: RepoDetailView | null;
   export let detailLoading: boolean;
+  export let history: HistoryLoader;
   export let actions: ErrorActions;
   export let issueActions: ErrorActions;
   export let accountKey: string | undefined = undefined;
@@ -44,7 +47,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (I make the scrollable region reachable by keyboard.) -->
-<div class="repo-detail" class:proof-panel={tab === 'identity'} class:page role="region" aria-label={$t('detail.title')} tabindex="0" aria-busy={detailLoading} transition:slide={{ duration: page ? 0 : 150 }}>
+<div class="repo-detail" class:proof-panel={tab === 'identity'} class:history-frame={tab === 'history'} class:page role="region" aria-label={$t('detail.title')} tabindex="0" aria-busy={detailLoading} transition:slide={{ duration: page ? 0 : 150 }}>
   <div class="detail-tabs" aria-label={$t('detail.title')}>
     <button type="button" aria-pressed={tab === 'changes'} on:click={() => selected = 'changes'}>{$t('proof.changes')}</button>
     <button type="button" aria-pressed={tab === 'history'} on:click={() => selected = 'history'}>{$t('proof.history')}</button>
@@ -62,8 +65,7 @@
   {#if tab === 'identity'}
     <!-- The identity read is independent of commit and file details. -->
   {:else if tab === 'history'}
-    <!-- The History task (#548) fills this tab. -->
-    <p class="detail-clean">{$t('detail.historyEmpty')}</p>
+    <HistoryTab {history} {source} {repo} {state} {accountKey} {actions} />
   {:else if detailLoading}
     <span class="detail-loading late-in">{$t('detail.loading')}</span>
   {:else if repoDetail?.problem || repoDetail?.error}
@@ -148,6 +150,9 @@
     max-height: 180px; overflow-y: auto; font-size: 12px;
   }
   .proof-panel { max-height: 440px; }
+  /* The history list scrolls by itself, so the panel only frames it. */
+  .history-frame { display: flex; flex-direction: column; height: 440px; max-height: none; overflow: hidden; }
+  .history-frame.page { height: auto; }
   /* On the clone page the tabs take the page's height and scroll in it. */
   .repo-detail.page { max-height: none; flex: 1; min-height: 0; margin: 0; padding: 10px 16px 12px; font-size: 13px; }
   .detail-expand { margin-left: auto; }

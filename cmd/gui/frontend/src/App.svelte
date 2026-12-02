@@ -12,6 +12,7 @@
   import { detailLocked, accountHealth } from './lib/status';
   import { derivePresentation, CALM_RANK } from './lib/presentation';
   import { createDetailLoader } from './lib/repo-detail';
+  import { createHistoryLoader } from './lib/history';
   import { canCreateWith, type HealthFix } from './lib/status';
   import { editorOff } from './lib/remotehost';
   import type { ErrorActions } from './lib/explain';
@@ -730,10 +731,14 @@
   let repoDetail: RepoDetailView | null = null;
   let detailLoading = false;
   const detailLoader = createDetailLoader(bridge.getRepoDetail);
+  // The open clone's History tab (#548): its pages stay with this session
+  // while another tab shows, and go when the clone closes.
+  const history = createHistoryLoader(bridge.getRepoHistory);
 
   $: if (!expandedRepo) {
     detailLoader.cancel();
     detailLoading = false;
+    history.close();
   }
 
   // While the open clone is unavailable (a pull or clone running, its
@@ -1284,7 +1289,7 @@
   $: rowProps = {
     deleteMode, folderDeleteFailures, fetchingRepos: $fetchingRepos, collapsedRepos, workspaceChoices: $workspaceChoices,
     revealLabel, configEditors, configProfiles, configAIHarnesses, actionMenuRepo, openPRPopover,
-    expandedRepo, repoDetail, detailLoading, inlineDetail: openLayout === 'inline', expandClone, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
+    expandedRepo, repoDetail, detailLoading, history, inlineDetail: openLayout === 'inline', expandClone, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
     activateRepoRow, askDelete, syncRepo, cloneRepo, fetchRepo, toggleActionMenu, closeActionMenu,
     togglePRPopover, sweepBranches,
     toggleContainer, rescanContainer, chooseWorkspace, findWorkspaceFolder, toggleRepoCollapsed, isContainerRepo, showAccountView,
