@@ -6,6 +6,7 @@ import {ops} from '../models';
 import {credential} from '../models';
 import {gitignore} from '../models';
 import {identity} from '../models';
+import {git} from '../models';
 import {config} from '../models';
 
 export function AccountDeletionImpact(arg1:string):Promise<main.AccountDeletionImpactDTO>;
@@ -117,6 +118,8 @@ export function GetPeriodicSync():Promise<string>;
 export function GetRemoteTint():Promise<string>;
 
 export function GetRepoDetail(arg1:string,arg2:string):Promise<main.RepoDetail>;
+
+export function GetRepoHistory(arg1:string,arg2:string,arg3:string):Promise<git.HistoryPage>;
 
 export function GetScheduledTasks():Promise<Array<main.ScheduledTaskDTO>>;
 

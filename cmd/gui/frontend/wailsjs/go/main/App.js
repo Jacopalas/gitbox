@@ -222,6 +222,10 @@ export function GetRepoDetail(arg1, arg2) {
   return window['go']['main']['App']['GetRepoDetail'](arg1, arg2);
 }
 
+export function GetRepoHistory(arg1, arg2, arg3) {
+  return window['go']['main']['App']['GetRepoHistory'](arg1, arg2, arg3);
+}
+
 export function GetScheduledTasks() {
   return window['go']['main']['App']['GetScheduledTasks']();
 }

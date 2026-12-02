@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/credential"
+	"github.com/LuisPalacios/gitbox/pkg/git"
 	"github.com/LuisPalacios/gitbox/pkg/gitignore"
 	"github.com/LuisPalacios/gitbox/pkg/identity"
 	"github.com/LuisPalacios/gitbox/pkg/ops"
@@ -140,6 +141,10 @@ func (a *App) GetPRSettings() PRSettingsDTO { return a.defaultAPI().GetPRSetting
 
 func (a *App) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 	return a.defaultAPI().GetRepoDetail(sourceKey, repoKey)
+}
+
+func (a *App) GetRepoHistory(sourceKey, repoKey, cursor string) (git.HistoryPage, error) {
+	return a.defaultAPI().GetRepoHistory(sourceKey, repoKey, cursor)
 }
 
 func (a *App) GetStartupSnapshot() (StartupSnapshot, error) {

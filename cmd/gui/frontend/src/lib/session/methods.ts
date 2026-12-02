@@ -47,6 +47,7 @@ export const SESSION_METHODS = [
   'GetOS',
   'GetPRSettings',
   'GetRepoDetail',
+  'GetRepoHistory',
   'GetStartupSnapshot',
   'GetTokenGuide',
   'IgnoreClone',

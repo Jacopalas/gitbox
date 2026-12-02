@@ -271,6 +271,35 @@ export interface RepoDetailView {
   upstreamError?: string;
 }
 
+// One page of a clone's history graph (#548; git.HistoryPage in
+// pkg/git/history.go). An edge runs from lane from at its upper end to lane
+// to at its lower end: pass crosses the row, in ends at the commit, out
+// leaves it towards a parent.
+export interface GraphEdge { from: number; to: number; kind: 'pass' | 'in' | 'out'; main?: boolean; incoming?: boolean }
+export interface GraphRow {
+  hash: string;
+  parents: string[] | null;
+  author: string;
+  // The author date in Unix seconds.
+  time: number;
+  subject: string;
+  lane: number;
+  edges: GraphEdge[] | null;
+  main?: boolean;
+  unpublished?: boolean;
+  incoming?: boolean;
+}
+export interface HistoryBranch { name: string; remote: boolean; hash: string }
+export interface HistoryPage {
+  rows: GraphRow[] | null;
+  branches?: HistoryBranch[] | null;
+  head?: string;
+  headHash?: string;
+  upstream?: string;
+  upstreamHash?: string;
+  next?: string;
+}
+
 // A clone found under a root that the config doesn't track (#149).
 export interface OrphanRepoDTO {
   path: string;

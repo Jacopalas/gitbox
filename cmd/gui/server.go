@@ -92,6 +92,7 @@ var servedMethods = []string{
 	"GetPRSettings",
 	"GetPRsForRepo",
 	"GetRepoDetail",
+	"GetRepoHistory",
 	"GetStartupSnapshot",
 	"GetTokenGuide",
 	"IgnoreClone",

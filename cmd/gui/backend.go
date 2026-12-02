@@ -5,6 +5,7 @@ import (
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/credential"
+	"github.com/LuisPalacios/gitbox/pkg/git"
 	"github.com/LuisPalacios/gitbox/pkg/gitignore"
 	"github.com/LuisPalacios/gitbox/pkg/identity"
 	"github.com/LuisPalacios/gitbox/pkg/ops"
@@ -73,6 +74,7 @@ type Backend interface {
 	GetPRSettings() PRSettingsDTO
 	GetPRsForRepo(sourceKey, repoKey string) PRSummaryDTO
 	GetRepoDetail(sourceKey, repoKey string) RepoDetail
+	GetRepoHistory(sourceKey, repoKey, cursor string) (git.HistoryPage, error)
 	GetIdentityProof(source, repo string) (IdentityProofDTO, error)
 	RepairRepoIdentity(source, repo string) error
 	GetStartupSnapshot() (StartupSnapshot, error)
@@ -245,6 +247,9 @@ func (b localBackend) GetPRsForRepo(sourceKey, repoKey string) PRSummaryDTO {
 }
 func (b localBackend) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 	return b.s.getRepoDetailLocal(sourceKey, repoKey)
+}
+func (b localBackend) GetRepoHistory(sourceKey, repoKey, cursor string) (git.HistoryPage, error) {
+	return b.s.getRepoHistoryLocal(sourceKey, repoKey, cursor)
 }
 func (b localBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	return b.s.getStartupSnapshotLocal()

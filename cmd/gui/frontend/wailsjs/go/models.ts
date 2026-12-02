@@ -614,6 +614,132 @@ export namespace git {
 	        this.path = source["path"];
 	    }
 	}
+	export class GraphEdge {
+	    from: number;
+	    to: number;
+	    kind: string;
+	    main?: boolean;
+	    incoming?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new GraphEdge(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.from = source["from"];
+	        this.to = source["to"];
+	        this.kind = source["kind"];
+	        this.main = source["main"];
+	        this.incoming = source["incoming"];
+	    }
+	}
+	export class GraphRow {
+	    hash: string;
+	    parents: string[];
+	    author: string;
+	    time: number;
+	    subject: string;
+	    lane: number;
+	    edges: GraphEdge[];
+	    main?: boolean;
+	    unpublished?: boolean;
+	    incoming?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new GraphRow(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hash = source["hash"];
+	        this.parents = source["parents"];
+	        this.author = source["author"];
+	        this.time = source["time"];
+	        this.subject = source["subject"];
+	        this.lane = source["lane"];
+	        this.edges = this.convertValues(source["edges"], GraphEdge);
+	        this.main = source["main"];
+	        this.unpublished = source["unpublished"];
+	        this.incoming = source["incoming"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class HistoryBranch {
+	    name: string;
+	    remote: boolean;
+	    hash: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new HistoryBranch(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.remote = source["remote"];
+	        this.hash = source["hash"];
+	    }
+	}
+	export class HistoryPage {
+	    rows: GraphRow[];
+	    branches?: HistoryBranch[];
+	    head?: string;
+	    headHash?: string;
+	    upstream?: string;
+	    upstreamHash?: string;
+	    next?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new HistoryPage(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.rows = this.convertValues(source["rows"], GraphRow);
+	        this.branches = this.convertValues(source["branches"], HistoryBranch);
+	        this.head = source["head"];
+	        this.headHash = source["headHash"];
+	        this.upstream = source["upstream"];
+	        this.upstreamHash = source["upstreamHash"];
+	        this.next = source["next"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class IncomingCommit {
 	    hash: string;
 	    author: string;

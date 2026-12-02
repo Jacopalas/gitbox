@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/credential"
+	"github.com/LuisPalacios/gitbox/pkg/git"
 	"github.com/LuisPalacios/gitbox/pkg/gitignore"
 	"github.com/LuisPalacios/gitbox/pkg/identity"
 	"github.com/LuisPalacios/gitbox/pkg/ops"
@@ -150,6 +151,9 @@ func (r *RemoteBackend) GetPRsForRepo(sourceKey, repoKey string) PRSummaryDTO {
 }
 func (r *RemoteBackend) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 	return remoteValue[RepoDetail](r, "GetRepoDetail", sourceKey, repoKey)
+}
+func (r *RemoteBackend) GetRepoHistory(sourceKey, repoKey, cursor string) (git.HistoryPage, error) {
+	return remoteCall[git.HistoryPage](r, "GetRepoHistory", sourceKey, repoKey, cursor)
 }
 func (r *RemoteBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	snap, err := remoteCall[StartupSnapshot](r, "GetStartupSnapshot")
