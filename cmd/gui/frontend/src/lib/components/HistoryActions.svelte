@@ -61,7 +61,7 @@
     const ctx: ActionContext = { source, repo, calls: bridgeFor(session), toast: showToast };
     const caps = get(capabilities);
     const entries: Entry[] = actionsFor(node.kind).map((action) => action.mutating && anyBlocked(action.calls, caps)
-      ? { action, phase: 'locked', reason: { key: 'remote.readOnlyTip' } }
+      ? { action, phase: 'locked', reason: { key: 'history.menu.readOnlyHost' } }
       : { action, phase: 'checking' });
     const current: Menu = { node, x, y, ctx, entries, opener };
     menu = current;

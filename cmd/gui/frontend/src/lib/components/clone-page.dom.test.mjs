@@ -547,7 +547,7 @@ test('a writable host switches from the History menu; a read-only host locks it 
   defaultBundle.capabilities.set({ ...REMOTE_CAPABILITIES, gitWrites: false })
   const previews = native.calls.filter((c) => c.name === 'PreviewSwitch').length
   menu = await menuOf(pill('origin/topic'))
-  assert.deepEqual(entries(menu), [{ text: 'Switch to origin/topicswitch Not available in a remote window', locked: true }])
+  assert.deepEqual(entries(menu), [{ text: 'Switch to origin/topicswitch This host is read-only', locked: true }])
   assert.ok(menu.querySelector('.lock'))
   await closeMenu(menu)
   assert.equal(native.calls.filter((c) => c.name === 'PreviewSwitch').length, previews, 'no preflight for a refused call')
