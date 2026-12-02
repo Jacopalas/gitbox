@@ -112,7 +112,7 @@
   {#if remote}
     <p class="locked"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{$t('history.menu.readOnlyHost')}</p>
   {:else if !plan}
-    <p class="note">{$t('save.loading')}</p>
+    <p class="note late-in">{$t('save.loading')}</p>
   {:else}
     <div class="who">
       <span class="avatar" aria-hidden="true">{(plan.name || '?').slice(0, 1).toUpperCase()}</span>
