@@ -38,7 +38,7 @@ const historyPage = {
 }
 const olderPage = { rows: [{ hash: hash('a'), parents: [], author: 'Bo', time: 1600000000, subject: 'Older work', lane: 0, edges: [] }] }
 
-async function dashboard(t, { history = async (_s, _r, cursor) => (cursor ? olderPage : historyPage), reducedMotion = false } = {}) {
+async function dashboard(t, { history = async (_s, _r, cursor) => (cursor ? olderPage : historyPage), reducedMotion = false, responses = {} } = {}) {
   const ui = await mount(t)
   const { App, render, fakeBridge, waitFor, window } = ui
   if (reducedMotion) {
@@ -93,6 +93,7 @@ async function dashboard(t, { history = async (_s, _r, cursor) => (cursor ? olde
     FetchRepo: async () => {},
     PullRepo: async () => {},
     CheckGitHubCLIAccount: async () => ({ mismatch: false }),
+    ...responses,
   })
   render(App)
   const begun = () => native.calls.find((c) => c.name === 'BeginStatus')
@@ -382,4 +383,161 @@ test('a dirty clone shows its unsaved changes above HEAD; reduced motion fades (
   assert.ok(panel.getByText('Unsaved changes'))
   assert.ok(panel.getByText(/^1 file changed since the last saved version/))
   assert.ok(page().querySelector('.history.reduced'))
+})
+
+// The History menus (#549): the branches of the target, each with what the
+// host's preflight says about switching to it.
+const switchBranches = [
+  { name: 'main', remote: false, hash: hash('c') },
+  { name: 'origin/main', remote: true, hash: hash('e') },
+  { name: 'feature', remote: false, hash: hash('b') },
+  { name: 'linked', remote: false, hash: hash('b') },
+  { name: 'origin/topic', remote: true, hash: hash('d') },
+]
+const switchAnswers = {
+  main: { block: 'current', branch: 'main' },
+  'origin/main': { block: 'localExists', branch: 'main' },
+  feature: { block: 'dirty', branch: 'feature', changes: 3 },
+  linked: { block: 'worktree', branch: 'linked', worktree: '/fixture/linked' },
+  'origin/topic': { branch: 'topic' },
+}
+
+async function historyMenus(t, extra = {}) {
+  let page = { ...historyPage, branches: switchBranches, next: '' }
+  const ui = await dashboard(t, {
+    history: async () => page,
+    responses: {
+      PreviewSwitch: async (_s, _r, branch) => switchAnswers[branch],
+      SwitchBranch: async (_s, _r, branch) => (branch === 'origin/topic'
+        ? { check: { branch: 'topic' }, previous: 'main', files: 2 }
+        : { check: { branch }, previous: 'topic', files: 2 }),
+      ...extra,
+    },
+  })
+  const { fireEvent, waitFor, within, row, page: clonePage } = ui
+  await fireEvent.click(row(targetKey))
+  await waitFor(() => assert.ok(clonePage()))
+  const tabs = within(clonePage())
+  await fireEvent.click(tabs.getByRole('button', { name: 'History' }))
+  await waitFor(() => assert.ok(tabs.getByText('Main work')))
+  const doc = ui.window.document
+  const pill = (name) => [...clonePage().querySelectorAll('button.pill')].find((b) => b.textContent.trim() === name)
+  // The menu of a node: its entries as text, once no preflight is pending.
+  const menuOf = async (target, how = 'contextMenu') => {
+    await fireEvent[how](target)
+    const menu = await waitFor(() => {
+      const found = doc.querySelector('.history-menu[role="menu"]')
+      assert.ok(found)
+      assert.equal(found.textContent.includes('Checking…'), false)
+      return found
+    })
+    return menu
+  }
+  const entries = (menu) => [...menu.querySelectorAll('[role="menuitem"]')].map((b) => ({
+    text: b.textContent.replace(/\s+/g, ' ').trim(), locked: b.getAttribute('aria-disabled') === 'true',
+  }))
+  const closeMenu = async (menu) => {
+    await fireEvent.keyDown(menu, { key: 'Escape' })
+    await waitFor(() => assert.equal(doc.querySelector('.history-menu'), null))
+  }
+  return { ...ui, tabs, pill, menuOf, entries, closeMenu, setPage: (next) => { page = next } }
+}
+
+test('the History menus come from the action registry and say why a switch is locked (#549)', async (t) => {
+  const ui = await historyMenus(t)
+  const { native, pill, menuOf, entries, closeMenu, page, tabs, fireEvent, waitFor, within, registerHistoryAction } = ui
+  const expect = {
+    main: { text: 'Switch to mainswitch You are already on this branch.', locked: true },
+    'origin/main': { text: 'Switch to origin/mainswitch You already have this branch as main. Switch to that one.', locked: true },
+    feature: { text: 'Switch to featureswitch Save your changes first (3 files).', locked: true },
+    linked: { text: 'Switch to linkedswitch Another folder of this clone has this branch open: /fixture/linked', locked: true },
+    'origin/topic': { text: 'Switch to origin/topicswitch', locked: false },
+  }
+  for (const [name, entry] of Object.entries(expect)) {
+    const menu = await menuOf(pill(name), name === 'feature' ? 'click' : 'contextMenu')
+    assert.deepEqual(entries(menu), [entry], name)
+    assert.ok(!entry.locked || menu.querySelector('.lock'), `${name} shows a lock`)
+    await closeMenu(menu)
+  }
+  // Esc closed the menus and left the clone page open.
+  assert.ok(page())
+  const previews = native.calls.filter((c) => c.name === 'PreviewSwitch').map((c) => c.args.slice(2))
+  assert.deepEqual(previews, [['main', false], ['origin/main', true], ['feature', false], ['linked', false], ['origin/topic', true]])
+  // A locked entry does nothing when chosen.
+  const locked = await menuOf(pill('feature'))
+  await fireEvent.click(locked.querySelector('[role="menuitem"]'))
+  assert.equal(native.calls.some((c) => c.name === 'SwitchBranch'), false)
+  await closeMenu(locked)
+
+  // A commit has no action yet; an action registered for commits joins its
+  // menu with no change to the menu or the graph.
+  const commit = tabs.getByText('First version').closest('.history-row')
+  let menu = await menuOf(commit)
+  assert.deepEqual(entries(menu), [])
+  assert.ok(within(menu).getByText('Nothing to do with this saved version yet.'))
+  await closeMenu(menu)
+  const ran = []
+  const remove = registerHistoryAction({
+    id: 'test-only', label: () => ({ key: 'Pin this version' }), kinds: ['commit'], mutating: false, calls: [],
+    preflight: async () => ({ available: true }), run: async (node) => { ran.push(node) },
+  })
+  t.after(remove)
+  menu = await menuOf(commit)
+  assert.deepEqual(entries(menu), [{ text: 'Pin this version', locked: false }])
+  await fireEvent.click(menu.querySelector('[role="menuitem"]'))
+  await waitFor(() => assert.deepEqual(ran, [{ kind: 'commit', hash: hash('b'), branch: '' }]))
+  assert.equal(ui.window.document.querySelector('.history-menu'), null)
+  remove()
+  // A branch pill still lists only switch.
+  menu = await menuOf(pill('main'))
+  assert.deepEqual(entries(menu).map((e) => e.text.split('switch')[0]), ['Switch to main'])
+  await closeMenu(menu)
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('switching from the History menu moves You are here, and Go back returns (#549)', async (t) => {
+  const ui = await historyMenus(t)
+  const { native, pill, menuOf, fireEvent, waitFor, page, setPage } = ui
+  const doc = ui.window.document
+  const reads = () => native.calls.filter((c) => c.name === 'GetRepoHistory').length
+  const menu = await menuOf(pill('origin/topic'))
+  const before = reads()
+  // After the switch the host's status pass names the clone's new branch; the graph
+  // reads it again and You are here is on topic's commit.
+  setPage({ ...historyPage, branches: [...switchBranches, { name: 'topic', remote: false, hash: hash('d') }], head: 'topic', headHash: hash('d'), next: '' })
+  await fireEvent.click(menu.querySelector('[role="menuitem"]'))
+  const toast = await waitFor(() => {
+    const found = doc.querySelector('.history-toast')
+    assert.ok(found)
+    return found
+  })
+  assert.equal(toast.querySelector('span').textContent, 'You are on topic. 2 files in the folder changed.')
+  assert.deepEqual(native.calls.find((c) => c.name === 'SwitchBranch').args, [source, target, 'origin/topic', true])
+  native.emit('status:updated', { schema: 1, sequence: 13, operationID: '9', configRevision: 1, payload: [status(target, 'behind', { branch: 'topic' }), status(other, 'dirty')] })
+  await waitFor(() => assert.ok(reads() > before))
+  const rowOf = (subject) => [...page().querySelectorAll('.history-row')].find((r) => r.textContent.includes(subject))
+  await waitFor(() => assert.ok(rowOf('Incoming one').querySelector('.node.here')))
+  assert.equal(rowOf('Main work').querySelector('.node.here'), null)
+  assert.ok(rowOf('Incoming one').querySelector('.halo.arrive'), 'You are here arrives at its new commit')
+
+  // Go back runs the same switch to the branch before.
+  const back = [...toast.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Go back')
+  await fireEvent.click(back)
+  await waitFor(() => assert.equal(native.calls.filter((c) => c.name === 'SwitchBranch').length, 2))
+  assert.deepEqual(native.calls.filter((c) => c.name === 'SwitchBranch')[1].args, [source, target, 'main', false])
+  await waitFor(() => assert.equal(doc.querySelector('.history-toast span')?.textContent, 'You are on main. 2 files in the folder changed.'))
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('a remote window locks the switch and its bridge refuses the call (#549)', async (t) => {
+  const ui = await historyMenus(t)
+  const { native, pill, menuOf, entries, closeMenu, defaultBundle, REMOTE_CAPABILITIES, bridgeFor } = ui
+  defaultBundle.capabilities.set(REMOTE_CAPABILITIES)
+  const menu = await menuOf(pill('origin/topic'))
+  assert.deepEqual(entries(menu), [{ text: 'Switch to origin/topicswitch Not available in a remote window', locked: true }])
+  assert.ok(menu.querySelector('.lock'))
+  await closeMenu(menu)
+  assert.equal(native.calls.some((c) => c.name === 'PreviewSwitch'), false, 'no preflight for a refused call')
+  await assert.rejects(bridgeFor(defaultBundle).switchBranch(source, target, 'origin/topic', true), (e) => e.name === 'ReadOnlyError')
+  assert.equal(native.calls.some((c) => c.name === 'SwitchBranch'), false)
 })

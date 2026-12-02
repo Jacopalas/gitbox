@@ -1,8 +1,10 @@
 <script lang="ts">
   // The History tab of a clone (#548): its history as a calm vertical
-  // graph, read-only. Only the rows on screen are drawn, so thousands of
-  // loaded commits scroll like a few. The side panel names the clone's
-  // state and its next step; saving and publishing come in a later task.
+  // graph. Only the rows on screen are drawn, so thousands of loaded
+  // commits scroll like a few. The side panel names the clone's state and
+  // its next step; saving and publishing come in a later task. A branch
+  // pill, clicked or right-clicked, and a commit, right-clicked, open the
+  // menu of the action registry (HistoryActions, #549).
   import { onMount } from 'svelte';
   import { t, languageStore } from '../i18n';
   import { themeStore } from '../stores';
@@ -10,6 +12,8 @@
   import { gitTerms, setGitTerms, GIT_TERM } from '../git-terms';
   import { reducedMotion } from '../motion';
   import ErrorExplanation from './ErrorExplanation.svelte';
+  import HistoryActions, { contextMenu } from './HistoryActions.svelte';
+  import type { HistoryNode } from '../history-actions';
   import type { ErrorActions } from '../explain';
   import type { RepoState } from '../types';
   import {
@@ -78,6 +82,25 @@
   $: shown = items.slice(start, end).map((item, i) => ({ item, index: start + i }));
 
   const keyOf = (item: HistoryItem) => (item.kind === 'unsaved' ? 'unsaved' : item.row.hash);
+
+  // The menu opens where the pointer is, or under the pill a key pressed.
+  let menu: HistoryActions;
+  function openMenu(e: MouseEvent, node: HistoryNode) {
+    const at = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+    const box = at?.getBoundingClientRect();
+    const keyed = e.detail === 0 && e.type === 'click' && box;
+    void menu.open(node, keyed ? box.left : e.clientX, keyed ? box.bottom + 4 : e.clientY, at);
+  }
+
+  // You are here arrives at its new commit after a switch or a pull: a
+  // 360 ms halo, a short fade with reduced motion.
+  let seen = { clone: '', head: '' };
+  let arrived = '';
+  $: if ($history.phase === 'ready') {
+    const clone = `${$history.source}\n${$history.repo}`;
+    if (clone === seen.clone && $history.headHash !== seen.head) arrived = $history.headHash;
+    seen = { clone, head: $history.headHash };
+  }
   const when = (seconds: number) => dates.format(new Date(seconds * 1000));
 </script>
 
@@ -104,7 +127,8 @@
         <div class="history-space" style="height:{items.length * ROW_HEIGHT}px">
           {#each shown as { item, index } (keyOf(item))}
             <div class="history-row" class:unsaved-row={item.kind === 'unsaved'} role="listitem" aria-posinset={index + 1} aria-setsize={items.length}
-              style="transform:translateY({index * ROW_HEIGHT}px)">
+              style="transform:translateY({index * ROW_HEIGHT}px)"
+              use:contextMenu={(e) => item.kind === 'commit' && openMenu(e, { kind: 'commit', hash: item.row.hash, branch: '' })}>
               <svg class="gutter" width={gw} height={ROW_HEIGHT} viewBox="0 0 {gw} {ROW_HEIGHT}" aria-hidden="true">
                 {#if item.kind === 'unsaved'}
                   {#each item.lanes as lane}
@@ -121,7 +145,7 @@
                     <path class="edge dashed" style="stroke:{sc('dirty')}" d={edgePath({ from: row.lane, to: row.lane, kind: 'in' })} />
                   {/if}
                   {#if item.here}
-                    <circle class="halo" cx={laneX(row.lane)} cy={ROW_HEIGHT / 2} r="10" />
+                    <circle class="halo" class:arrive={row.hash === arrived} cx={laneX(row.lane)} cy={ROW_HEIGHT / 2} r="10" />
                     {#if row.unpublished}<circle class="node ring" style="stroke:{sc('ahead')}" cx={laneX(row.lane)} cy={ROW_HEIGHT / 2} r="8" />{/if}
                   {/if}
                   <circle class="node" class:here={item.here} class:main={row.main} class:ring={row.unpublished && !item.here} class:ghost={row.incoming}
@@ -142,9 +166,11 @@
                       <span class="tag here">{$t('history.here')}{#if $gitTerms}<span class="term" translate="no">{GIT_TERM.here}</span>{/if}</span>
                     {/if}
                     {#each labels.get(row.hash) ?? [] as label}
-                      <span class="pill" class:remote={label.remote} class:current={label.current} translate="no" title={label.name}>
+                      {@const node = { kind: label.remote ? 'remoteBranch' : 'localBranch', hash: row.hash, branch: label.name } as const}
+                      <button type="button" class="pill" class:remote={label.remote} class:current={label.current} translate="no" title={label.name} aria-haspopup="menu"
+                        on:click={(e) => openMenu(e, node)} on:contextmenu|preventDefault|stopPropagation={(e) => openMenu(e, node)}>
                         {#if label.upstream}<svg class="cloud" viewBox="0 0 24 24" aria-label={$t('history.cloud')} role="img"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18z" /></svg>{/if}<span class="pill-name">{label.name}</span>
-                      </span>
+                      </button>
                     {/each}
                     {#if row.unpublished}
                       <span class="tag" style="color:{sc('ahead')}">{$t('history.unpublished')}{#if $gitTerms}<span class="term" translate="no">{GIT_TERM.unpublished}</span>{/if}</span>
@@ -186,6 +212,7 @@
       {/key}
     </aside>
   </div>
+  <HistoryActions bind:this={menu} {source} {repo} />
 </div>
 
 <style>
@@ -207,7 +234,8 @@
   .node { fill: var(--lane); stroke: var(--bg-card); stroke-width: 2; transition: fill 160ms ease, stroke 160ms ease; }
   .node.main { fill: var(--lane-main); }
   .node.here { fill: var(--here); stroke: none; }
-  .halo { fill: rgba(var(--here-rgb), 0.22); }
+  .halo { fill: rgba(var(--here-rgb), 0.22); transform-box: fill-box; transform-origin: center; }
+  .halo.arrive { animation: here-in 360ms ease-out; }
   .node.ring { fill: var(--bg-card); stroke-width: 2; }
   .node.ghost { fill: var(--bg-card); stroke-width: 1.6; stroke-dasharray: 2 2; }
   .node.unsaved { fill: var(--bg-card); stroke-width: 1.8; stroke-dasharray: 2.5 2; }
@@ -221,9 +249,10 @@
   .pill {
     flex: 0 1 auto; min-width: 0; max-width: 45%; display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--border-hover); border-radius: 999px;
     padding: 0 7px; font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace; font-size: 11px; line-height: 17px;
-    color: var(--text-primary); background: var(--bg-card);
+    color: var(--text-primary); background: var(--bg-card); margin: 0; cursor: pointer;
   }
   .pill-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill:hover { background: var(--bg-hover); }
   .pill.remote { border-style: dashed; color: var(--text-secondary); }
   .pill.current { border-color: var(--here); color: var(--here); }
   .cloud { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
@@ -255,6 +284,8 @@
   /* Reduced motion: every transition is a 120 ms fade. */
   .reduced .panel-card { animation: fade-in 120ms linear; }
   .reduced .node { transition: opacity 120ms linear; }
+  .reduced .halo.arrive { animation: fade-in 120ms linear; }
+  @keyframes here-in { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
   @container content (max-width: 720px) {
     .history-body { flex-direction: column; }
     .history-list { min-height: 160px; }

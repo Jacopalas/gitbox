@@ -40,3 +40,5 @@ export { default as DiscoverModal } from '../modals/DiscoverModal.svelte'
 // makes the window's events follow a router that is already past startup.
 export { events } from '../bridge'
 export { createEventRouter } from '../events'
+// The History tab's action registry (#549): a test adds an action of its own.
+export { registerHistoryAction } from '../history-actions'
