@@ -300,6 +300,15 @@ export interface HistoryPage {
   next?: string;
 }
 
+// The switch preflight of a branch (#549; git.SwitchCheck in
+// pkg/git/switch.go). block is empty when the switch can run; branch is the
+// local branch it lands on.
+export type SwitchBlock = '' | 'gone' | 'current' | 'localExists' | 'worktree' | 'conflict' | 'inProgress' | 'dirty';
+export interface SwitchCheck { block?: SwitchBlock; branch: string; worktree?: string; changes?: number }
+// What a switch did: refused when check.block is set. files is -1 when
+// they could not be counted.
+export interface SwitchResult { check: SwitchCheck; previous?: string; files: number }
+
 // A clone found under a root that the config doesn't track (#149).
 export interface OrphanRepoDTO {
   path: string;

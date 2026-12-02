@@ -213,6 +213,8 @@ export function PreviewRoot(arg1:string):Promise<main.OnboardingRootPreviewDTO>;
 
 export function PreviewSweep(arg1:string,arg2:string):Promise<main.SweepPreviewDTO>;
 
+export function PreviewSwitch(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<git.SwitchCheck>;
+
 export function PullAll(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function PullRepo(arg1:string,arg2:string):Promise<void>;
@@ -320,6 +322,8 @@ export function ShowWindow():Promise<void>;
 export function StopTrackingRepo(arg1:string,arg2:string):Promise<void>;
 
 export function SuggestAccountKey(arg1:string,arg2:string):Promise<string>;
+
+export function SwitchBranch(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<git.SwitchResult>;
 
 export function TakeManageRemotesRequest():Promise<boolean>;
 

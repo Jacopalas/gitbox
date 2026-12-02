@@ -410,6 +410,10 @@ export function PreviewSweep(arg1, arg2) {
   return window['go']['main']['App']['PreviewSweep'](arg1, arg2);
 }
 
+export function PreviewSwitch(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['PreviewSwitch'](arg1, arg2, arg3, arg4);
+}
+
 export function PullAll(arg1, arg2, arg3) {
   return window['go']['main']['App']['PullAll'](arg1, arg2, arg3);
 }
@@ -624,6 +628,10 @@ export function StopTrackingRepo(arg1, arg2) {
 
 export function SuggestAccountKey(arg1, arg2) {
   return window['go']['main']['App']['SuggestAccountKey'](arg1, arg2);
+}
+
+export function SwitchBranch(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SwitchBranch'](arg1, arg2, arg3, arg4);
 }
 
 export function TakeManageRemotesRequest() {

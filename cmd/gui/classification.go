@@ -139,6 +139,7 @@ var methodClass = map[string]methodInfo{
 	"PreviewPullAll":             {classRemote, "P4", false},
 	"PreviewRoot":                {classRemote, "P4", false},
 	"PreviewSweep":               {classRemote, "P4", false},
+	"PreviewSwitch":              {classRemote, "#549", false},
 	"PullAll":                    {classRemote, "P5", true},
 	"PullRepo":                   {classRemote, "P5", true},
 	"Reconcile":                  {classRemote, "P5", true},
@@ -202,6 +203,8 @@ var methodClass = map[string]methodInfo{
 	"ReplayLogRequests":   {classLocal, "sessions", false},
 	"ShowWindow":          {classLocal, "P1a", false},
 	"SuggestAccountKey":   {classRemote, "P4", false},
+	// Not served: a remote window refuses it (switch.go).
+	"SwitchBranch":        {classRemote, "#549", true},
 	"TitleBarDoubleClick": {classLocal, "window frame", false},
 	"UpdateAccount":       {classRemote, "P5", true},
 	"ValidateRemotePath":  {classRemote, "P5", false},

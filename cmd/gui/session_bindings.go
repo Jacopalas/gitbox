@@ -147,6 +147,14 @@ func (a *App) GetRepoHistory(sourceKey, repoKey, cursor string) (git.HistoryPage
 	return a.defaultAPI().GetRepoHistory(sourceKey, repoKey, cursor)
 }
 
+func (a *App) PreviewSwitch(sourceKey, repoKey, branch string, remote bool) (git.SwitchCheck, error) {
+	return a.defaultAPI().PreviewSwitch(sourceKey, repoKey, branch, remote)
+}
+
+func (a *App) SwitchBranch(sourceKey, repoKey, branch string, remote bool) (git.SwitchResult, error) {
+	return a.defaultAPI().SwitchBranch(sourceKey, repoKey, branch, remote)
+}
+
 func (a *App) GetStartupSnapshot() (StartupSnapshot, error) {
 	return a.defaultAPI().GetStartupSnapshot()
 }

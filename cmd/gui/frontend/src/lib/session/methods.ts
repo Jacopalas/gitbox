@@ -68,6 +68,7 @@ export const SESSION_METHODS = [
   'PreviewPullAll',
   'PreviewRoot',
   'PreviewSweep',
+  'PreviewSwitch',
   'PullAll',
   'PullRepo',
   'Reconcile',
@@ -94,6 +95,7 @@ export const SESSION_METHODS = [
   'SetRepoWorkspace',
   'StopTrackingRepo',
   'SuggestAccountKey',
+  'SwitchBranch',
   'UpdateAccount',
   'ValidateRemotePath',
 ] as const satisfies readonly (keyof typeof Bindings)[];

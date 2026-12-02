@@ -155,6 +155,12 @@ func (r *RemoteBackend) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 func (r *RemoteBackend) GetRepoHistory(sourceKey, repoKey, cursor string) (git.HistoryPage, error) {
 	return remoteCall[git.HistoryPage](r, "GetRepoHistory", sourceKey, repoKey, cursor)
 }
+func (r *RemoteBackend) PreviewSwitch(sourceKey, repoKey, branch string, remote bool) (git.SwitchCheck, error) {
+	return remoteCall[git.SwitchCheck](r, "PreviewSwitch", sourceKey, repoKey, branch, remote)
+}
+func (r *RemoteBackend) SwitchBranch(sourceKey, repoKey, branch string, remote bool) (git.SwitchResult, error) {
+	return remoteCall[git.SwitchResult](r, "SwitchBranch", sourceKey, repoKey, branch, remote)
+}
 func (r *RemoteBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	snap, err := remoteCall[StartupSnapshot](r, "GetStartupSnapshot")
 	capConfig(r, &snap.Config)

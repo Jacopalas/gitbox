@@ -11,7 +11,7 @@ const bridgeSource = await readFile(new URL('./bridge.ts', import.meta.url), 'ut
 const bridgeCalls = new Set([...bridgeSource.slice(0, bridgeSource.indexOf('\n});\n')).matchAll(/^ {2}(\w+): \(/gm)].map((m) => m[1]));
 const classification = await readFile(new URL('../../../classification.go', import.meta.url), 'utf8');
 const lower = (name) => name[0].toLowerCase() + name.slice(1);
-const mutating = [...classification.matchAll(/^\t"(\w+)":\s+\{class\w+, "\w+", true\},/gm)].map((m) => lower(m[1]));
+const mutating = [...classification.matchAll(/^\t"(\w+)":\s+\{class\w+, "[^"]*", true\},/gm)].map((m) => lower(m[1]));
 const server = await readFile(new URL('../../../server.go', import.meta.url), 'utf8');
 const servedBlock = server.slice(server.indexOf('var servedMethods = []string{'));
 const served = new Set([...servedBlock.slice(0, servedBlock.indexOf('\n}\n')).matchAll(/^\t"(\w+)",$/gm)].map((m) => lower(m[1])));

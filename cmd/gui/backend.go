@@ -75,6 +75,8 @@ type Backend interface {
 	GetPRsForRepo(sourceKey, repoKey string) PRSummaryDTO
 	GetRepoDetail(sourceKey, repoKey string) RepoDetail
 	GetRepoHistory(sourceKey, repoKey, cursor string) (git.HistoryPage, error)
+	PreviewSwitch(sourceKey, repoKey, branch string, remote bool) (git.SwitchCheck, error)
+	SwitchBranch(sourceKey, repoKey, branch string, remote bool) (git.SwitchResult, error)
 	GetIdentityProof(source, repo string) (IdentityProofDTO, error)
 	RepairRepoIdentity(source, repo string) error
 	GetStartupSnapshot() (StartupSnapshot, error)
@@ -250,6 +252,12 @@ func (b localBackend) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 }
 func (b localBackend) GetRepoHistory(sourceKey, repoKey, cursor string) (git.HistoryPage, error) {
 	return b.s.getRepoHistoryLocal(sourceKey, repoKey, cursor)
+}
+func (b localBackend) PreviewSwitch(sourceKey, repoKey, branch string, remote bool) (git.SwitchCheck, error) {
+	return b.s.previewSwitchLocal(sourceKey, repoKey, branch, remote)
+}
+func (b localBackend) SwitchBranch(sourceKey, repoKey, branch string, remote bool) (git.SwitchResult, error) {
+	return b.s.switchBranchLocal(sourceKey, repoKey, branch, remote)
 }
 func (b localBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	return b.s.getStartupSnapshotLocal()

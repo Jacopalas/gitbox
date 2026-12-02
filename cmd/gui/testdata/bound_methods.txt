@@ -91,10 +91,12 @@ GetRepoHistory - Read one page of a clone's history graph without changing the c
 ListAccountOrgs - List organizations the account can select as repository owners.
 PreviewPullAll - Prepare a pull plan with eligible and skipped clones.
 PreviewSweep - Inspect a clone and prepare a branch sweep preview.
+PreviewSwitch - Check whether a clone can switch to a branch, or why not.
 PullAll - Run the reviewed pull plan for the fleet.
 PullRepo - Update a single tracked clone.
 RefreshStatus - Request a new status scan.
 StopTrackingRepo - Remove a repository from tracking while leaving its folder in place.
+SwitchBranch - Switch a clean clone to a local branch or a new branch that tracks a remote one.
 
 # Workspaces, adoption and pull request badges
 AdoptClones - Track selected existing clones with the selected accounts.

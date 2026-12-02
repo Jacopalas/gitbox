@@ -42,8 +42,9 @@ export const REMOTE_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
 // host refuses GCM itself, and the SSH keys since #244), so what is left
 // are the launches with no remote equivalent (the file manager, the account
 // folder and the host's config files: the Go side refuses them with
-// not_available_remote), and autostart, which a remote session keeps off.
-// A mutation a remote server does not serve would need allCalls. The
+// not_available_remote), autostart, which a remote session keeps off, and
+// the branch switch (#549), which a server does not serve: a mutation a
+// remote server does not serve needs allCalls. The
 // editor, terminal and AI harness launches open the host's folders over
 // ssh (#243), and the harness refresh is a read. Every other call is a
 // read, a served mutation or a client preference.
@@ -53,6 +54,7 @@ export const BLOCKED_WITHOUT: Readonly<Record<string, keyof Capabilities>> = Obj
   openFileInEditor: 'localEditor',
   openRepoConfigInEditor: 'localEditor',
   setAutostart: 'autostart',
+  switchBranch: 'allCalls',
 });
 
 // READ_ONLY_BLOCKED are the calls a session can refuse.
