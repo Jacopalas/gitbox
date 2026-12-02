@@ -51,7 +51,7 @@ La reconciliación es su contrapartida en disco. `pkg/reconcile` vuelve a leer q
 | `pkg/config` | El fichero v6: tipos, migración, validación, guardado seguro, copias de seguridad, protección entre procesos, preferencias del cliente, rutas de clones, claves desconocidas. |
 | `pkg/credential` | Ficheros de token, auditoría de permisos, resolución de tokens de API, claves SSH y entradas de configuración, informe del agente, configuración de credenciales por repositorio, comprobación del helper global de GCM. |
 | `pkg/provider` | Clientes de las API de los proveedores: listados, autenticación y caducidad de tokens, creación de repositorios, organizaciones, cabezas de rama, pull requests. |
-| `pkg/git` | Todo proceso git: ejecutor, errores tipados, cancelación, lecturas de estado, páginas de historial dispuestas en carriles, cabezas remotas, reutilización de conexiones SSH. |
+| `pkg/git` | Todo proceso git: ejecutor, errores tipados, cancelación, lecturas de estado, páginas de historial dispuestas en carriles, el cambio de rama y su comprobación previa, cabezas remotas, reutilización de conexiones SSH. |
 | `pkg/status` | Estados de los clones y su prioridad, detección de raíces sin conexión, anidamiento de clones dentro de contenedores, worktrees enlazados de cada clon. |
 | `pkg/freshness` | Política pura de fetch: qué clones necesitan un fetch y por qué. `pkg/freshness/probe` recoge los datos. |
 | `pkg/heal` | Reparación idempotente y prueba del `.git/config` de un clon, y la comprobación de configuración insegura. |
@@ -213,6 +213,7 @@ El puente (`lib/bridge.ts`) envuelve los bindings generados y sigue las capacida
 - `lib/components/` contiene las partes del panel, renderizadas a partir de props, incluida la barra de estado inferior (`Footer.svelte`). `lib/modals/` contiene un componente por diálogo.
 - `lib/status-messages.ts` decide qué muestra la barra de estado de dos líneas y en qué orden; todo aviso, error y mensaje de progreso pasa por ahí.
 - `lib/presentation.ts` clasifica cada fila (etiqueta, color, acción, rango de atención), `lib/views.ts` construye las vistas y los recuentos, y `lib/repo-tree.ts` construye el árbol anidado de clones. Cada uno tiene un fichero `node:test`.
+- `lib/history-actions.ts` es el registro del menú de la pestaña Historial. Cada acción nombra los nodos a los que se aplica, si cambia el clon, las llamadas del puente en las que termina, una comprobación previa en el host y su ejecución. `HistoryActions.svelte` recorre el registro y no nombra ninguna acción, así que una acción nueva es una entrada ahí. Cambiar de rama es la primera; una ventana remota la bloquea, porque el servidor no la sirve.
 
 Toda cadena visible para el usuario pasa por `$t()` de `lib/i18n.ts`, que contiene los catálogos en inglés y en español con las mismas claves, variantes `<key>.remote` para las sesiones remotas y `<key>.one` para un recuento de 1. Una frase con código en línea o énfasis se queda en una sola entrada que renderiza `Rich.svelte`. `i18n.test.mjs` falla con texto escrito a mano y con claves que faltan o son desconocidas.
 

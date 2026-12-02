@@ -51,7 +51,7 @@ Reconcile is the counterpart on disk. `pkg/reconcile` reads back which clones ex
 | `pkg/config` | The v6 file: types, migration, validation, safe save, backups, cross-process guard, client preferences, clone paths, unknown keys. |
 | `pkg/credential` | Token files, permission audit, API token resolution, SSH keys and config entries, agent report, per-repo credential config, global GCM helper check. |
 | `pkg/provider` | Provider API clients: listing, auth and token expiry, repo creation, organizations, branch heads, pull requests. |
-| `pkg/git` | Every git process: runner, typed errors, cancellation, status reads, history pages laid out in lanes, remote heads, SSH connection reuse. |
+| `pkg/git` | Every git process: runner, typed errors, cancellation, status reads, history pages laid out in lanes, the branch switch and its preflight, remote heads, SSH connection reuse. |
 | `pkg/status` | Clone states and their priority, root-offline detection, nesting of clones inside containers, each clone's linked worktrees. |
 | `pkg/freshness` | Pure fetch policy: which clones need a fetch and why. `pkg/freshness/probe` gathers the facts. |
 | `pkg/heal` | Idempotent repair and proof of a clone's `.git/config`, and the unsafe-config check. |
@@ -213,6 +213,7 @@ The bridge (`lib/bridge.ts`) wraps the generated bindings and follows the sessio
 - `lib/components/` holds the dashboard parts, rendered from props, including the bottom status bar (`Footer.svelte`). `lib/modals/` holds one component per dialog.
 - `lib/status-messages.ts` decides what the two-line status bar shows and in what order; every warning, error and progress message goes there.
 - `lib/presentation.ts` classifies each row (label, colour, action, attention rank), `lib/views.ts` builds the views and counts, and `lib/repo-tree.ts` builds the nested clone tree. Each has a `node:test` file.
+- `lib/history-actions.ts` is the registry of the History tab's menu. Each action names the nodes it applies to, whether it changes the clone, the bridge calls it ends in, a preflight on the host and its run. `HistoryActions.svelte` lists the registry and names no action, so a new action is one entry there. Switch branch is the first; a remote window locks it, since the server does not serve it.
 
 Every user-facing string goes through `$t()` from `lib/i18n.ts`, which holds the English and Spanish catalogs with the same keys, `<key>.remote` variants for remote sessions and `<key>.one` for a count of 1. A sentence with inline code or emphasis stays one entry that `Rich.svelte` renders. `i18n.test.mjs` fails on hard-coded text and on missing or unknown keys.
 

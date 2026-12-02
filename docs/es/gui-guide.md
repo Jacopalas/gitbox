@@ -118,6 +118,16 @@ La página tiene tres pestañas.
 
 Las primeras 200 versiones se cargan a la vez, y **Cargar historial anterior** lee 200 más. Cuando el historial está cargado entero, la lista termina con **Aquí empieza el historial**. En una ventana estrecha el panel pasa debajo del grafo y ocupa como mucho el 40% de la altura. El panel de la derecha nombra el estado del clon y su siguiente paso, o **Todo al día**. **Términos de Git**, activado por defecto, muestra el término de Git y el hash junto a cada etiqueta; desactívalo para ocultarlos. Gitbox guarda esa elección en este ordenador. Leer el historial nunca cambia el clon ni descarga nada, tanto en un clon parcial como en un host remoto. Con el movimiento reducido activado en el sistema, las transiciones son fundidos cortos.
 
+Haz clic o clic derecho en la etiqueta de una rama para abrir su menú; haz clic derecho en una versión para abrir el menú de la versión, que aún no tiene acciones. **Cambiar a** lleva la carpeta a esa rama (`git switch`). Gitbox comprueba antes, y mientras el cambio no es posible la entrada muestra un candado y el motivo:
+
+- La carpeta tiene cambios sin guardar: guárdalos antes. La entrada dice cuántos archivos han cambiado.
+- La carpeta tiene conflictos, o hay una operación en curso, como un merge o un rebase.
+- El clon ya está en esa rama.
+- Otra carpeta del clon, un worktree enlazado, tiene esa rama abierta. La entrada nombra la carpeta.
+- Una rama remota cuyo nombre ya tiene una rama local: cambia a la rama local.
+
+Una rama remota sin rama local se convierte en una rama local que la sigue. Gitbox vuelve a comprobar justo antes de cambiar, así que un cambio hecho después de abrir el menú también lo detiene. Tras un cambio, un mensaje dice cuántos archivos de la carpeta han cambiado y ofrece **Volver**, que regresa a la rama anterior con las mismas comprobaciones, y **Estás aquí** pasa a la nueva rama. En la pestaña de un host el cambio está bloqueado: Gitbox cambia de rama solo en este ordenador.
+
 **Configuración git** muestra **Contenido explicado de .git/config**: cada valor que Git usa para el autor del commit, la URL de fetch, los helpers de credenciales y el nombre de usuario de inicio de sesión, con su origen. Un valor que difiere de la cuenta se resalta con el motivo, como un `user.email` en la configuración del repositorio. **Reparar** aplica el mantenimiento de clones de Gitbox, **Corregir credencial** abre la pantalla de credenciales (también se ofrece cuando la última comprobación falló o el token caduca en 14 días o menos), **Abrir .git/config** abre el archivo y **Comprobar de nuevo** lo vuelve a leer.
 
 ### Interruptor temporal de vista

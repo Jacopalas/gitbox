@@ -68,7 +68,7 @@ A remote session is the full window, fed by the host. A host without `gitbox.jso
 
 These run on the host: status and its list of linked worktrees, **Fetch all**, **Fetch**, periodic checks, details, pull request badges, **Find projects**, credential checks, **System check**, clone, pull, delete clone, create repository, the sweep, reconcile and adoption, and every change to the host's `gitbox.json`: accounts, roots, scan depth, ignored clones, host settings, its Git config fixes, repair and backup restore. Token and SSH credentials are set up there; GCM is refused (see [Remote hosts](credentials.md#remote-hosts)). Texts name the host, such as **Delete clone folder on {host}…**. A launch from a linked worktree's row opens in that worktree's folder on the host.
 
-Disabled: autostart (_Not available in a remote window_), **Reveal in Finder** or **Reveal in Explorer**, the account folder and the config's **Open in Editor** (_Not available for remote hosts_). Language, theme, sidebar and window size stay preferences of this computer, shared by all its windows.
+Disabled: autostart and the History tab's branch switch (_Not available in a remote window_), **Reveal in Finder** or **Reveal in Explorer**, the account folder and the config's **Open in Editor** (_Not available for remote hosts_). Language, theme, sidebar and window size stay preferences of this computer, shared by all its windows.
 
 ### Typing a folder of the host
 

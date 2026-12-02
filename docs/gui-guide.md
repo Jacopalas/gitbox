@@ -118,6 +118,16 @@ The page has three tabs.
 
 The first 200 versions load at once, and **Load older history** reads 200 more. When the whole history is loaded, the list ends with **The history starts here**. In a narrow window the panel moves under the graph and takes at most 40% of the height. The panel on the right names the clone's state and its next step, or **All up to date**. **Git terms**, on by default, shows the Git term and the hash beside each label; turn it off to hide them. Gitbox keeps that choice on this computer. Reading the history never changes the clone and downloads nothing, in a partial clone and on a remote host alike. With reduced motion turned on in the system, the transitions are short fades.
 
+Click or right-click a branch label to open its menu; right-click a version to open the version's menu, which has no actions yet. **Switch to** moves the folder to that branch (`git switch`). Gitbox checks first, and while the switch is not possible the entry shows a lock and the reason:
+
+- The folder has unsaved changes: save them first. The entry says how many files changed.
+- The folder has conflicts, or an operation such as a merge or a rebase is in progress.
+- The clone is already on that branch.
+- Another folder of the clone, a linked worktree, has that branch open. The entry names the folder.
+- A remote branch whose name a local branch already has: switch to the local branch.
+
+A remote branch without a local branch becomes a local branch that tracks it. Gitbox checks again right before it switches, so a change made after the menu opened still stops it. After a switch, a message says how many files in the folder changed and offers **Go back**, which switches back to the previous branch with the same checks, and **You are here** moves to the new branch. In a host's tab the switch is locked: Gitbox switches branches only on this computer.
+
 **Git configuration** shows **Explained contents of .git/config**: each value Git uses for the commit author, the fetch URL, the credential helpers and the sign-in username, with its source. A value that differs from the account is highlighted with the reason, such as a `user.email` in the repository config. **Repair** applies Gitbox's clone maintenance, **Fix credential** opens the credential screen (also offered when the last check failed or the token expires within 14 days), **Open .git/config** opens the file, and **Check again** rereads it.
 
 ### Temporary layout switch
