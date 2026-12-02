@@ -58,7 +58,8 @@
   $: dates = new Intl.DateTimeFormat($languageStore, { dateStyle: 'medium' });
 
   // The list draws the rows between start and end. Its height is read on
-  // scroll and on resize, with no ResizeObserver to rely on.
+  // scroll, on a window resize and, where the webview has ResizeObserver,
+  // whenever the list itself changes height (the panel under it grows).
   let scroller: HTMLElement | undefined;
   let viewport = 0;
   let scrollTop = 0;
@@ -66,7 +67,13 @@
     viewport = scroller?.clientHeight ?? 0;
     scrollTop = scroller?.scrollTop ?? 0;
   }
-  onMount(measure);
+  onMount(() => {
+    measure();
+    if (typeof ResizeObserver === 'undefined' || !scroller) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  });
   $: [start, end] = visibleRange(scrollTop, viewport, items.length);
   $: shown = items.slice(start, end).map((item, i) => ({ item, index: start + i }));
 
@@ -87,7 +94,7 @@
     <div class="history-list" role="list" aria-label={$t('history.title')} aria-busy={$history.phase === 'loading' || $history.more === 'loading'}
       bind:this={scroller} on:scroll={measure}>
       {#if $history.phase === 'loading' || $history.phase === 'idle'}
-        <p class="history-note">{$t('history.loading')}</p>
+        <p class="history-note late-in">{$t('history.loading')}</p>
       {:else if $history.phase === 'failed' && $history.problem}
         <ErrorExplanation info={$history.problem} {accountKey} {actions} />
         <button type="button" class="history-button" on:click={() => history.retry()}>{$t('history.retry')}</button>
@@ -131,14 +138,14 @@
                 {:else}
                   {@const row = item.row}
                   <div class="history-line">
-                    {#each labels.get(row.hash) ?? [] as label}
-                      <span class="pill" class:remote={label.remote} class:current={label.current} translate="no">
-                        {#if label.upstream}<svg class="cloud" viewBox="0 0 24 24" aria-label={$t('history.cloud')} role="img"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18z" /></svg>{/if}{label.name}
-                      </span>
-                    {/each}
                     {#if item.here}
                       <span class="tag here">{$t('history.here')}{#if $gitTerms}<span class="term" translate="no">{GIT_TERM.here}</span>{/if}</span>
                     {/if}
+                    {#each labels.get(row.hash) ?? [] as label}
+                      <span class="pill" class:remote={label.remote} class:current={label.current} translate="no" title={label.name}>
+                        {#if label.upstream}<svg class="cloud" viewBox="0 0 24 24" aria-label={$t('history.cloud')} role="img"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18z" /></svg>{/if}<span class="pill-name">{label.name}</span>
+                      </span>
+                    {/each}
                     {#if row.unpublished}
                       <span class="tag" style="color:{sc('ahead')}">{$t('history.unpublished')}{#if $gitTerms}<span class="term" translate="no">{GIT_TERM.unpublished}</span>{/if}</span>
                     {/if}
@@ -165,6 +172,8 @@
               {$history.more === 'loading' ? $t('history.moreLoading') : $t('history.more')}
             </button>
           </div>
+        {:else}
+          <p class="history-note history-end">{$t('history.start')}</p>
         {/if}
       {/if}
     </div>
@@ -184,7 +193,7 @@
   .history-bar { display: flex; justify-content: flex-end; }
   .terms-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
   .history-body { flex: 1; min-height: 0; display: flex; gap: 12px; }
-  .history-list { position: relative; flex: 1; min-width: 0; min-height: 0; overflow-y: auto; }
+  .history-list { position: relative; flex: 1; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; }
   .history-space { position: relative; }
   .history-row {
     position: absolute; top: 0; left: 0; right: 0; height: 44px; display: flex; align-items: center; gap: 6px;
@@ -203,17 +212,18 @@
   .node.ghost { fill: var(--bg-card); stroke-width: 1.6; stroke-dasharray: 2 2; }
   .node.unsaved { fill: var(--bg-card); stroke-width: 1.8; stroke-dasharray: 2.5 2; }
   .history-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
-  .history-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .history-line { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
   .subject { font-size: 13.5px; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .history-meta {
     display: flex; gap: 6px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums;
     white-space: nowrap; overflow: hidden;
   }
   .pill {
-    flex: none; display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--border-hover); border-radius: 999px;
+    flex: 0 1 auto; min-width: 0; max-width: 45%; display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--border-hover); border-radius: 999px;
     padding: 0 7px; font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace; font-size: 11px; line-height: 17px;
     color: var(--text-primary); background: var(--bg-card);
   }
+  .pill-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill.remote { border-style: dashed; color: var(--text-secondary); }
   .pill.current { border-color: var(--here); color: var(--here); }
   .cloud { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
@@ -222,6 +232,7 @@
   .term { font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace; font-size: 11px; font-weight: 400; color: var(--text-dim); margin-left: 4px; }
   .hash { margin-left: 0; }
   .history-note { color: var(--text-muted); font-style: italic; margin: 8px 0; }
+  .history-end { font-size: 12px; padding-left: 8px; }
   .history-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0 4px; }
   .history-button {
     background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-hover); border-radius: 10px;
@@ -246,6 +257,7 @@
   .reduced .node { transition: opacity 120ms linear; }
   @container content (max-width: 720px) {
     .history-body { flex-direction: column; }
-    .history-panel { width: auto; }
+    .history-list { min-height: 160px; }
+    .history-panel { width: auto; max-height: 40%; overflow-y: auto; }
   }
 </style>

@@ -291,6 +291,10 @@ test('the History tab draws the clone\'s graph, its marks and its next step, and
   assert.ok(here.getByText('HEAD'))
   assert.ok(here.getByText('ccccccc'))
   assert.ok(here.getByText('main'))
+  // You are here comes before the branch labels, so a long name never pushes it out of sight.
+  const line = rowOf('Main work').querySelector('.history-line')
+  assert.ok(line.querySelector('.tag.here').compareDocumentPosition(line.querySelector('.pill')) & Node.DOCUMENT_POSITION_FOLLOWING)
+  assert.equal(line.querySelector('.pill').getAttribute('title'), 'main')
   assert.equal(page().querySelectorAll('.node.here').length, 1)
   assert.ok(rowOf('Main work').querySelector('.node.here') && rowOf('Main work').querySelector('.halo'))
   // The upstream's commit carries the cloud mark; the incoming commits are dashed ghosts.
@@ -329,6 +333,7 @@ test('the History tab draws the clone\'s graph, its marks and its next step, and
   await waitFor(() => assert.ok(tabs.getByText('Older work')))
   assert.deepEqual(reads(), [[source, target, ''], [source, target, 'cursor-1']])
   assert.equal(tabs.queryByRole('button', { name: 'Load older history' }), null)
+  assert.ok(tabs.getByText('The history starts here.'), 'a fully loaded history says where it ends')
   assert.deepEqual(native.unexpected, [])
 })
 
