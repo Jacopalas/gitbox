@@ -60,7 +60,8 @@ type SessionCapabilities struct {
 	// folders over ssh from this computer (remote_launch.go).
 	SSHLaunch bool `json:"sshLaunch"`
 	// GitWrites: the session changes its clones with Git, as the branch
-	// switch does (SwitchBranch, #549). A read-only host, and a remote
+	// switch (SwitchBranch, #549), the commit (CommitChanges) and the push
+	// (PushBranch, #550) do. A read-only host, and a remote
 	// session before its host greeted it, do not (readonly.ts).
 	GitWrites bool `json:"gitWrites"`
 }

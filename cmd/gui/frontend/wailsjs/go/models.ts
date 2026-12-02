@@ -600,6 +600,22 @@ export namespace credential {
 
 export namespace git {
 	
+	export class CommitFile {
+	    path: string;
+	    origPath?: string;
+	    kind: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommitFile(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.origPath = source["origPath"];
+	        this.kind = source["kind"];
+	    }
+	}
 	export class FileChange {
 	    kind: string;
 	    path: string;
@@ -1006,6 +1022,98 @@ export namespace main {
 	        this.workspaceRoot = source["workspaceRoot"];
 	    }
 	}
+	export class ProblemDTO {
+	    code?: string;
+	    hint?: string;
+	    detail?: string;
+	    retryAt?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new ProblemDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.code = source["code"];
+	        this.hint = source["hint"];
+	        this.detail = source["detail"];
+	        this.retryAt = source["retryAt"];
+	    }
+	}
+	export class CommitPlanDTO {
+	    account: string;
+	    name: string;
+	    email: string;
+	    branch: string;
+	    blocked?: string;
+	    files: git.CommitFile[];
+	    problem?: ProblemDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommitPlanDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.account = source["account"];
+	        this.name = source["name"];
+	        this.email = source["email"];
+	        this.branch = source["branch"];
+	        this.blocked = source["blocked"];
+	        this.files = this.convertValues(source["files"], git.CommitFile);
+	        this.problem = this.convertValues(source["problem"], ProblemDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class CommitResultDTO {
+	    hash?: string;
+	    problem?: ProblemDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommitResultDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hash = source["hash"];
+	        this.problem = this.convertValues(source["problem"], ProblemDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class ConfigBackupInfo {
 	    path: string;
 	    filename: string;
@@ -1199,24 +1307,6 @@ export namespace main {
 		    }
 		    return a;
 		}
-	}
-	export class ProblemDTO {
-	    code?: string;
-	    hint?: string;
-	    detail?: string;
-	    retryAt?: number;
-	
-	    static createFrom(source: any = {}) {
-	        return new ProblemDTO(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.code = source["code"];
-	        this.hint = source["hint"];
-	        this.detail = source["detail"];
-	        this.retryAt = source["retryAt"];
-	    }
 	}
 	export class CredentialStatus {
 	    problem?: ProblemDTO;
@@ -1635,6 +1725,36 @@ export namespace main {
 		}
 	}
 	
+	export class PushResultDTO {
+	    problem?: ProblemDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new PushResultDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.problem = this.convertValues(source["problem"], ProblemDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class RecipeFile {
 	    document: string;
 	    slots: string[];

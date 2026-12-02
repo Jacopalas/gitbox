@@ -155,6 +155,18 @@ func (a *App) SwitchBranch(sourceKey, repoKey, branch string, remote bool) (git.
 	return a.defaultAPI().SwitchBranch(sourceKey, repoKey, branch, remote)
 }
 
+func (a *App) GetCommitPlan(sourceKey, repoKey string) CommitPlanDTO {
+	return a.defaultAPI().GetCommitPlan(sourceKey, repoKey)
+}
+
+func (a *App) CommitChanges(sourceKey, repoKey string, paths []string, message string) CommitResultDTO {
+	return a.defaultAPI().CommitChanges(sourceKey, repoKey, paths, message)
+}
+
+func (a *App) PushBranch(sourceKey, repoKey string, setUpstream bool) PushResultDTO {
+	return a.defaultAPI().PushBranch(sourceKey, repoKey, setUpstream)
+}
+
 func (a *App) GetStartupSnapshot() (StartupSnapshot, error) {
 	return a.defaultAPI().GetStartupSnapshot()
 }

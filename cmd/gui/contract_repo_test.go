@@ -221,6 +221,13 @@ func repoMutationRows() []contractRow {
 		{name: "SwitchBranch again", call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/repo", "gone", false) }},
 		{name: "SwitchBranch back", until: []string{"status:updated"}, call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/repo", "main", false) }},
 		{name: "SwitchBranch unknown repo", call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/none", "main", false) }},
+		// Save and publish (#550) on a clean clone: both refuse alike.
+		{name: "CommitChanges", call: func(b Backend) (any, error) {
+			return b.CommitChanges("acct", "org/repo", []string{"notes.txt"}, "Save"), nil
+		}},
+		{name: "CommitChanges unknown repo", call: func(b Backend) (any, error) { return b.CommitChanges("acct", "org/none", nil, "Save"), nil }},
+		{name: "PushBranch", call: func(b Backend) (any, error) { return b.PushBranch("acct", "org/repo", false), nil }},
+		{name: "PushBranch unknown repo", call: func(b Backend) (any, error) { return b.PushBranch("acct", "org/none", true), nil }},
 		{name: "ConfirmSweep", call: func(b Backend) (any, error) {
 			return b.ConfirmSweep("acct", "org/repo", b.PreviewSweep("acct", "org/repo")), nil
 		}},

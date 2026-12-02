@@ -692,6 +692,7 @@ var readOnlyCalls = []struct {
 	{"GetAllStatus", []any{}},
 	{"GetCheckGlobalGitignore", []any{}},
 	{"GetCollapsed", []any{}},
+	{"GetCommitPlan", []any{"acct", "org/repo"}},
 	{"GetConfig", []any{}},
 	{"GetConfigLoadError", []any{}},
 	{"GetConfigPath", []any{}},
@@ -896,6 +897,9 @@ var mutationCalls = []struct {
 	{"CloneRepo", []any{"acct", "org/none", ""}, false},
 	{"PullAll", []any{"ssh-contract", "", ""}, false},
 	{"PullRepo", []any{"acct", "org/repo"}, false},
+	// Save and publish (#550): the clone is clean, so both answer with their refusal.
+	{"CommitChanges", []any{"acct", "org/repo", []string{"notes.txt"}, "Save"}, false},
+	{"PushBranch", []any{"acct", "org/repo", false}, false},
 	{"ConfirmSweep", []any{"acct", "org/repo", map[string]any{}}, false},
 	{"Reconcile", []any{}, false},
 	{"AdoptClones", []any{[]any{}}, false},

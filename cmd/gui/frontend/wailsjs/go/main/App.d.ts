@@ -47,6 +47,8 @@ export function CloneRepo(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function CloseSession(arg1:string):Promise<void>;
 
+export function CommitChanges(arg1:string,arg2:string,arg3:Array<string>,arg4:string):Promise<main.CommitResultDTO>;
+
 export function ConfirmSweep(arg1:string,arg2:string,arg3:main.SweepPreviewDTO):Promise<main.SweepDeleteDTO>;
 
 export function ConnectRemote(arg1:string):Promise<main.RemoteResultDTO>;
@@ -94,6 +96,8 @@ export function GetAllStatus():Promise<Array<main.StatusResult>>;
 export function GetAutostart():Promise<boolean>;
 
 export function GetCheckGlobalGitignore():Promise<boolean>;
+
+export function GetCommitPlan(arg1:string,arg2:string):Promise<main.CommitPlanDTO>;
 
 export function GetConfig():Promise<main.ConfigDTO>;
 
@@ -218,6 +222,8 @@ export function PreviewSwitch(arg1:string,arg2:string,arg3:string,arg4:boolean):
 export function PullAll(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function PullRepo(arg1:string,arg2:string):Promise<void>;
+
+export function PushBranch(arg1:string,arg2:string,arg3:boolean):Promise<main.PushResultDTO>;
 
 export function Reconcile():Promise<main.ReconcileDTO>;
 

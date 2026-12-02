@@ -61,6 +61,7 @@ var servedMethods = []string{
 	"CheckGlobalGitignore",
 	"CheckGlobalIdentity",
 	"CloneRepo",
+	"CommitChanges",
 	"ConfirmSweep",
 	"CreateNewRepo",
 	"CredentialDelete",
@@ -83,6 +84,7 @@ var servedMethods = []string{
 	"GetAllStatus",
 	"GetCheckGlobalGitignore",
 	"GetCollapsed",
+	"GetCommitPlan",
 	"GetConfig",
 	"GetConfigLoadError",
 	"GetConfigPath",
@@ -112,6 +114,7 @@ var servedMethods = []string{
 	"PreviewSwitch",
 	"PullAll",
 	"PullRepo",
+	"PushBranch",
 	"RecommendedGlobalGitignoreBody",
 	"Reconcile",
 	"RefreshAIHarnesses",
@@ -212,6 +215,7 @@ var mutationIdempotence = map[string]string{
 	"AdoptFirstProject":          "the same project stays at its selected path and its identity is checked again",
 	"ChangeCredentialType":       "the type the account already has changes nothing; GCM is always refused and changes nothing",
 	"CloneRepo":                  "a clone already on disk fails with the clone error and changes nothing",
+	"CommitChanges":              "the files a commit saved are no longer changed, so a second call is refused with nothing_to_commit or selection_changed",
 	"ConfirmSweep":               "a branch already deleted is no longer stale, so a second sweep deletes nothing",
 	"CreateNewRepo":              "an existing repository on the provider fails with the provider's error and changes nothing",
 	"CredentialDelete":           "a credential already gone is a no-op",
@@ -229,6 +233,7 @@ var mutationIdempotence = map[string]string{
 	"InstallGlobalGitignore":     "the managed block is written once; a second call finds it in place",
 	"PullAll":                    "clones already updated or downloaded need no further changes",
 	"PullRepo":                   "a second fast-forward pull finds nothing to pull",
+	"PushBranch":                 "a second push fetches, finds the branch not ahead and is refused with nothing_to_push",
 	"Reconcile":                  "a second pass finds what the first adopted already tracked",
 	"RemoveGlobalIdentity":       "a missing identity is a no-op",
 	"RemoveRoot":                 "a root that is not configured is a no-op",
@@ -281,7 +286,8 @@ func newRPCServer(h *headlessShell, log io.Writer) *rpc.Server {
 }
 
 // requestBoundHandlers serve the methods whose work a desktop starts in the
-// background and returns from at once: clone and pull.
+// background and returns from at once (clone and pull), and the commit and
+// push, which a desktop runs in the call.
 // On a server that work runs inside its request (#295), so the client's
 // $/cancelRequest and the end of the connection cancel it, and the runner's
 // tree kill stops its git processes. Each answers once its done event is
@@ -297,6 +303,17 @@ func requestBoundHandlers(s *localSession) map[string]rpc.Handler {
 		}),
 		"PullRepo": rpc.Func(func(ctx context.Context, sourceKey, repoKey string) error {
 			return s.inRequest(ctx, func(ctx context.Context) { s.pullRepoRun(ctx, sourceKey, repoKey) })
+		}),
+		// Save and publish (#550) answer with their outcome once it is known.
+		"CommitChanges": rpc.Func(func(ctx context.Context, sourceKey, repoKey string, paths []string, message string) (CommitResultDTO, error) {
+			var out CommitResultDTO
+			err := s.inRequest(ctx, func(ctx context.Context) { out = s.commitChangesRun(ctx, sourceKey, repoKey, paths, message) })
+			return out, err
+		}),
+		"PushBranch": rpc.Func(func(ctx context.Context, sourceKey, repoKey string, setUpstream bool) (PushResultDTO, error) {
+			var out PushResultDTO
+			err := s.inRequest(ctx, func(ctx context.Context) { out = s.pushBranchRun(ctx, sourceKey, repoKey, setUpstream) })
+			return out, err
 		}),
 	}
 }

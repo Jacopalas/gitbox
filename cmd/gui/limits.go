@@ -24,6 +24,10 @@ const (
 	// fetchTimeout and pullTimeout bound one fetch and one pull.
 	fetchTimeout = 120 * time.Second
 	pullTimeout  = 120 * time.Second
+	// commitTimeout and pushTimeout bound one commit, its hooks included,
+	// and one push after its fetch.
+	commitTimeout = 120 * time.Second
+	pushTimeout   = 120 * time.Second
 	// healReadTimeout bounds the reads of a clone's configuration before a
 	// fetch or a pull.
 	healReadTimeout = 15 * time.Second
@@ -98,6 +102,8 @@ var remoteWorkBounds = map[string]time.Duration{
 	// The repository mutations (#295), as long as their work may take.
 	"PullRepo":         healReadTimeout + pullTimeout + fetchTimeout,
 	"SwitchBranch":     healReadTimeout + pullTimeout,
+	"CommitChanges":    healReadTimeout + commitTimeout,
+	"PushBranch":       healReadTimeout + fetchTimeout + pushTimeout,
 	"CreateNewRepo":    createRepoTimeout,
 	"Reconcile":        reconcileBound,
 	"AdoptClones":      reconcileBound,
@@ -140,6 +146,7 @@ var remoteWorkBounds = map[string]time.Duration{
 	"GetRepoDetail":                  statusTimeout,
 	"GetRepoHistory":                 statusTimeout,
 	"PreviewSwitch":                  statusTimeout,
+	"GetCommitPlan":                  statusTimeout + healReadTimeout,
 	"PreviewSweep":                   statusTimeout,
 	"RepoWorkspaceFiles":             statusTimeout,
 	"CheckGlobalIdentity":            statusTimeout,

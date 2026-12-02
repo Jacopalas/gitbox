@@ -77,6 +77,9 @@ type Backend interface {
 	GetRepoHistory(sourceKey, repoKey, cursor string) (git.HistoryPage, error)
 	PreviewSwitch(sourceKey, repoKey, branch string, remote bool) (git.SwitchCheck, error)
 	SwitchBranch(sourceKey, repoKey, branch string, remote bool) (git.SwitchResult, error)
+	GetCommitPlan(sourceKey, repoKey string) CommitPlanDTO
+	CommitChanges(sourceKey, repoKey string, paths []string, message string) CommitResultDTO
+	PushBranch(sourceKey, repoKey string, setUpstream bool) PushResultDTO
 	GetIdentityProof(source, repo string) (IdentityProofDTO, error)
 	RepairRepoIdentity(source, repo string) error
 	GetStartupSnapshot() (StartupSnapshot, error)
@@ -258,6 +261,15 @@ func (b localBackend) PreviewSwitch(sourceKey, repoKey, branch string, remote bo
 }
 func (b localBackend) SwitchBranch(sourceKey, repoKey, branch string, remote bool) (git.SwitchResult, error) {
 	return b.s.switchBranchLocal(sourceKey, repoKey, branch, remote)
+}
+func (b localBackend) GetCommitPlan(sourceKey, repoKey string) CommitPlanDTO {
+	return b.s.getCommitPlanLocal(sourceKey, repoKey)
+}
+func (b localBackend) CommitChanges(sourceKey, repoKey string, paths []string, message string) CommitResultDTO {
+	return b.s.commitChangesLocal(sourceKey, repoKey, paths, message)
+}
+func (b localBackend) PushBranch(sourceKey, repoKey string, setUpstream bool) PushResultDTO {
+	return b.s.pushBranchLocal(sourceKey, repoKey, setUpstream)
 }
 func (b localBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	return b.s.getStartupSnapshotLocal()

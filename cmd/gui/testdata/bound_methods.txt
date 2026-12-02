@@ -80,6 +80,7 @@ SetCheckGlobalGitignore - Save whether to check the global ignore setup at start
 AddDiscoveredRepos - Track selected provider repositories in a source.
 BeginStatus - Start an initial status scan or join the active scan.
 CloneRepo - Create a tracked clone in the chosen root.
+CommitChanges - Save the selected files of a clone as one version under the account's verified identity.
 ConfirmSweep - Apply the reviewed branch sweep after checking the preview is current.
 CreateNewRepo - Create a provider repository and optionally clone it.
 DeleteRepoFolder - Delete a tracked repository's local clone folder.
@@ -88,12 +89,14 @@ FetchRepo - Fetch a single tracked clone.
 GetAllStatus - Read the current fleet status results.
 GetRepoDetail - Show a clone's branch, working tree and incoming history.
 GetRepoHistory - Read one page of a clone's history graph without changing the clone.
+GetCommitPlan - Read a clone's identity, files and commit checks for the save panel without changing the clone.
 ListAccountOrgs - List organizations the account can select as repository owners.
 PreviewPullAll - Prepare a pull plan with eligible and skipped clones.
 PreviewSweep - Inspect a clone and prepare a branch sweep preview.
 PreviewSwitch - Check whether a clone can switch to a branch, or why not.
 PullAll - Run the reviewed pull plan for the fleet.
 PullRepo - Update a single tracked clone.
+PushBranch - Publish a clone's current branch when a fresh fetch finds it only ahead.
 RefreshStatus - Request a new status scan.
 StopTrackingRepo - Remove a repository from tracking while leaving its folder in place.
 SwitchBranch - Switch a clean clone to a local branch or a new branch that tracks a remote one.

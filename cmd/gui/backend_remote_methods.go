@@ -161,6 +161,30 @@ func (r *RemoteBackend) PreviewSwitch(sourceKey, repoKey, branch string, remote 
 func (r *RemoteBackend) SwitchBranch(sourceKey, repoKey, branch string, remote bool) (git.SwitchResult, error) {
 	return remoteCall[git.SwitchResult](r, "SwitchBranch", sourceKey, repoKey, branch, remote)
 }
+
+// The save panel and its two writes (#550): a failure of the call itself,
+// such as a host that does not serve them, is the answer's problem.
+func (r *RemoteBackend) GetCommitPlan(sourceKey, repoKey string) CommitPlanDTO {
+	plan, err := remoteCall[CommitPlanDTO](r, "GetCommitPlan", sourceKey, repoKey)
+	if err != nil {
+		return CommitPlanDTO{Files: []git.CommitFile{}, Problem: problem(err)}
+	}
+	return plan
+}
+func (r *RemoteBackend) CommitChanges(sourceKey, repoKey string, paths []string, message string) CommitResultDTO {
+	result, err := remoteCall[CommitResultDTO](r, "CommitChanges", sourceKey, repoKey, paths, message)
+	if err != nil {
+		return CommitResultDTO{Problem: problem(err)}
+	}
+	return result
+}
+func (r *RemoteBackend) PushBranch(sourceKey, repoKey string, setUpstream bool) PushResultDTO {
+	result, err := remoteCall[PushResultDTO](r, "PushBranch", sourceKey, repoKey, setUpstream)
+	if err != nil {
+		return PushResultDTO{Problem: problem(err)}
+	}
+	return result
+}
 func (r *RemoteBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	snap, err := remoteCall[StartupSnapshot](r, "GetStartupSnapshot")
 	capConfig(r, &snap.Config)

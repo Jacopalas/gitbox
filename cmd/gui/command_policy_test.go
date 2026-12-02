@@ -19,6 +19,8 @@ var commandPolicyExceptions = map[commandRoute]string{
 	{"DeleteAccount", "ops.removeCloneFolder", "remove folder"}:    "account confirmation requires the Advanced folder opt-in",
 	{"ConfirmSweep", "git.deletePinnedBranch", "git update-ref"}:   "the confirmed sweep deletes only previewed branch tips under ref locks",
 	{"SwitchBranch", "git.SwitchBranch", "git switch"}:             "the switch rechecks a clean tree with nothing in progress, under the clone gate, right before git",
+	{"CommitChanges", "git.CommitContext", "git commit"}:           "saves only the selected files of a branch with no conflict, operation or partial staging, under the verified identity, with hooks on and no signing prompt (#550)",
+	{"PushBranch", "git.PushContext", "git push"}:                  "publishes the current branch only when a fetch just before finds it ahead and not behind, never forced, never skipping hooks, never prompting (#550)",
 }
 
 type commandRoute struct {
@@ -51,6 +53,8 @@ func fixtureHelper(path string) {
 	args := []string{"push", "origin"}
 	git.Run(context.Background(), git.Request{Dir: path, Args: args})
 }
+func (a *App) FixtureSave(path string) { git.CommitContext(context.Background(), path, git.CommitRequest{}) }
+func (a *App) FixtureRepublish(path string) { git.PushContext(context.Background(), path, true) }
 `, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -60,6 +64,9 @@ func fixtureHelper(path string) {
 	want := []string{
 		"FixtureAPIPush reaches main.fixtureHelper: git push",
 		"FixturePush reaches main.fixtureHelper: git push",
+		// The exceptions of #550 hold for their own bindings only.
+		"FixtureRepublish reaches git.PushContext: git push",
+		"FixtureSave reaches git.CommitContext: git commit",
 		"FixtureSessionPush reaches main.fixtureHelper: git push",
 		"FixtureShellPush reaches main.fixtureHelper: git push",
 	}
