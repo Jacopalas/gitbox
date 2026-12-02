@@ -104,14 +104,15 @@ func (s *localSession) commitIdentity(sourceKey, repoKey string) (account, name,
 
 // commitChangesLocal is the local backend's CommitChanges. It runs under
 // the clone gate that fetch and pull take, after the clone's maintenance,
-// and reports the clone's new status.
+// and asks for a status pass, whose status:updated gives the window the
+// clone's new status, as a branch switch does.
 func (s *localSession) commitChangesLocal(sourceKey, repoKey string, paths []string, message string) CommitResultDTO {
 	return s.commitChangesRun(s.refreshContext(), sourceKey, repoKey, paths, message)
 }
 
 // commitChangesRun is the commit under ctx: a server's request ends it.
 func (s *localSession) commitChangesRun(ctx context.Context, sourceKey, repoKey string, paths []string, message string) CommitResultDTO {
-	cfg, revision, path, err := s.writableClone(sourceKey, repoKey)
+	cfg, path, err := s.writableClone(sourceKey, repoKey)
 	if err != nil {
 		return CommitResultDTO{Problem: problem(err)}
 	}
@@ -128,7 +129,7 @@ func (s *localSession) commitChangesRun(ctx context.Context, sourceKey, repoKey 
 	if err != nil {
 		return CommitResultDTO{Problem: problem(err)}
 	}
-	s.publishWriteStatus(ctx, cfg, revision, sourceKey, repoKey, path)
+	s.requestStatus(true, true) // local reads only: no upstream probe
 	return CommitResultDTO{Hash: hash}
 }
 
@@ -140,7 +141,7 @@ func (s *localSession) pushBranchLocal(sourceKey, repoKey string, setUpstream bo
 
 // pushBranchRun is the push under ctx: a server's request ends it.
 func (s *localSession) pushBranchRun(ctx context.Context, sourceKey, repoKey string, setUpstream bool) PushResultDTO {
-	cfg, revision, path, err := s.writableClone(sourceKey, repoKey)
+	cfg, path, err := s.writableClone(sourceKey, repoKey)
 	if err != nil {
 		return PushResultDTO{Problem: problem(err)}
 	}
@@ -160,21 +161,21 @@ func (s *localSession) pushBranchRun(ctx context.Context, sourceKey, repoKey str
 	if err != nil {
 		return PushResultDTO{Problem: problem(err)}
 	}
-	s.publishWriteStatus(ctx, cfg, revision, sourceKey, repoKey, path)
+	s.requestStatus(true, true) // the push moved the local upstream ref
 	return PushResultDTO{}
 }
 
 // writableClone finds a tracked clone a write may change.
-func (s *localSession) writableClone(sourceKey, repoKey string) (*config.Config, uint64, string, error) {
+func (s *localSession) writableClone(sourceKey, repoKey string) (*config.Config, string, error) {
 	if s.shell.isReadOnly() {
-		return nil, 0, "", &remoteError{remoteReadOnly, "the host is read-only: the clone stays as it is"}
+		return nil, "", &remoteError{remoteReadOnly, "the host is read-only: the clone stays as it is"}
 	}
-	cfg, revision := s.refreshSnapshot()
+	cfg := s.snapshotRefreshConfig()
 	entry, ok := cfg.Sources[sourceKey].Repos[repoKey]
 	if !ok {
-		return nil, 0, "", config.ErrNotFound
+		return nil, "", config.ErrNotFound
 	}
-	return cfg, revision, status.RepoPath(cfg, sourceKey, repoKey, entry), nil
+	return cfg, status.RepoPath(cfg, sourceKey, repoKey, entry), nil
 }
 
 // underCloneGate runs a write under the clone gate, once the clone's
@@ -193,11 +194,4 @@ func (s *localSession) underCloneGate(ctx context.Context, cfg *config.Config, s
 		return "", fmt.Errorf("repository maintenance: %s", strings.Join(report.Warnings, "; "))
 	}
 	return write(ctx)
-}
-
-// publishWriteStatus sends the clone's status after a write, so the list
-// and the open page show it at once.
-func (s *localSession) publishWriteStatus(ctx context.Context, cfg *config.Config, revision uint64, sourceKey, repoKey, path string) {
-	op := s.currentRepoOperation(s.shell.newOperation().atRevision(revision), cfg, sourceKey, repoKey)
-	s.publishCompletionStatus(ctx, op, cfg, sourceKey, repoKey, path)
 }

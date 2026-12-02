@@ -75,17 +75,15 @@ func TestCommitAndPushOnTheHappyPath(t *testing.T) {
 	if got := gitText(t, clone, "status", "--porcelain"); got != "?? scratch.txt" {
 		t.Errorf("status = %q, want the unselected file left alone", got)
 	}
-	side.events.mu.Lock()
-	sent := slices.ContainsFunc(side.events.events, func(e recordedEvent) bool { return e.name == "status:one" })
-	side.events.mu.Unlock()
-	if !sent {
-		t.Error("the commit sent no status of the clone")
-	}
+	// The window takes a clone's new status from status:updated: it drops a
+	// status:one that does not close a pull it started.
+	waitStatus(t, side.events, func(row StatusResult) bool { return row.Ahead == 1 && row.Modified == 0 })
 
 	upstream := filepath.Join(side.dir, "up", "org", "repo.git")
 	if res := b.PushBranch("acct", "org/repo", false); res.Problem != nil {
 		t.Fatalf("push = %+v", res.Problem)
 	}
+	waitStatus(t, side.events, func(row StatusResult) bool { return row.Ahead == 0 })
 	if gitText(t, upstream, "rev-parse", "main") != result.Hash {
 		t.Error("the upstream did not receive the version")
 	}
@@ -174,4 +172,19 @@ func TestRemoteWritesFollowTheHost(t *testing.T) {
 			}
 		})
 	}
+}
+
+// waitStatus waits for a status:updated, sent after the call, whose row of
+// org/repo passes ok, and then forgets the events seen so far.
+func waitStatus(t *testing.T, events *recordingSink, ok func(StatusResult) bool) {
+	t.Helper()
+	waitUntil(t, "the clone's new status", func() bool {
+		return slices.ContainsFunc(events.named("status:updated"), func(e recordedEvent) bool {
+			rows, _ := e.args[0].([]StatusResult)
+			return slices.ContainsFunc(rows, func(row StatusResult) bool { return row.Repo == "org/repo" && ok(row) })
+		})
+	})
+	events.mu.Lock()
+	events.events = nil
+	events.mu.Unlock()
 }
