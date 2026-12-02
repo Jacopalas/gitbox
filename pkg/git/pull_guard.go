@@ -32,20 +32,30 @@ func PullPreflightContext(ctx context.Context, repoPath string) (PullSkipReason,
 		return PullConflict, summary, nil
 	}
 
-	// Linked worktrees keep in-progress state in their private Git directory.
-	out, err := outputContext(ctx, repoPath, "rev-parse", "--absolute-git-dir")
+	inProgress, err := operationInProgress(ctx, repoPath)
 	if err != nil {
 		return "", RepoStatus{}, err
 	}
+	return PullWorkReason(summary, inProgress), summary, nil
+}
+
+// operationInProgress reports whether a merge, rebase, cherry-pick or bisect
+// has stopped in the clone. Linked worktrees keep that state in their
+// private Git directory, so it asks Git where the directory is.
+func operationInProgress(ctx context.Context, repoPath string) (bool, error) {
+	out, err := outputContext(ctx, repoPath, "rev-parse", "--absolute-git-dir")
+	if err != nil {
+		return false, err
+	}
 	dir, ok := strings.CutSuffix(out, "\n")
 	if !ok || !filepath.IsAbs(dir) {
-		return "", RepoStatus{}, newGitErrorContext(ctx, "rev-parse", errors.New("invalid Git directory"), nil)
+		return false, newGitErrorContext(ctx, "rev-parse", errors.New("invalid Git directory"), nil)
 	}
 	inProgress, err := pullInProgress(ctx, dir)
 	if err != nil {
-		return "", RepoStatus{}, newGitErrorContext(ctx, "status", err, nil)
+		return false, newGitErrorContext(ctx, "status", err, nil)
 	}
-	return PullWorkReason(summary, inProgress), summary, nil
+	return inProgress, nil
 }
 
 // PullStatusContext reads the working tree flags required for pull eligibility.

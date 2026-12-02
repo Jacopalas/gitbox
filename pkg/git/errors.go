@@ -27,6 +27,40 @@ const (
 	CodeUnknown        GitCode = "unknown"
 )
 
+// The codes of a commit or a push (#550). A refusal names what stopped
+// Gitbox before it ran the write; a failure names what Git or the server
+// refused. Each has its one sentence in the window's catalogs.
+const (
+	CodeDetached           GitCode = "detached"
+	CodeConflict           GitCode = "conflict"
+	CodeInProgress         GitCode = "in_progress"
+	CodePartiallyStaged    GitCode = "partially_staged"
+	CodeUnverifiedIdentity GitCode = "unverified_identity"
+	CodeSigningNeedsInput  GitCode = "signing_needs_input"
+	CodeNothingToCommit    GitCode = "nothing_to_commit"
+	CodeNothingSelected    GitCode = "nothing_selected"
+	CodeEmptyMessage       GitCode = "empty_message"
+	CodeSelectionChanged   GitCode = "selection_changed"
+	CodeHookRejected       GitCode = "hook_rejected"
+	CodeBehind             GitCode = "behind"
+	CodeDiverged           GitCode = "diverged"
+	CodeNothingToPush      GitCode = "nothing_to_push"
+	CodeUpstreamGone       GitCode = "upstream_gone"
+	CodeProtectedBranch    GitCode = "protected_branch"
+	CodePushDenied         GitCode = "push_denied"
+)
+
+// refused is the error of a write Gitbox did not start: code says why. It
+// holds no Git output.
+func refused(op string, code GitCode) *GitError {
+	return &GitError{Op: op, Code: code, Hint: "error.git." + string(code), ExitCode: -1}
+}
+
+// reclassify gives a failed command a more specific code.
+func (e *GitError) reclassify(code GitCode) {
+	e.Code, e.Hint = code, "error.git."+string(code)
+}
+
 // maxStderr bounds the raw output a GitError keeps for diagnostics.
 const maxStderr = 4 << 10
 
