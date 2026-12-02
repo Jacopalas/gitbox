@@ -100,13 +100,29 @@ Reopened within the quick check interval (at least 5 minutes, 15 with the check 
 
 Background checks never take Git's index lock and keep working while an `index.lock` exists. Gitbox never deletes a lock file and leaves an interrupted pull or clone as Git left it. A clone stopped before it finished shows as incomplete: delete its folder and clone it again.
 
-## Clone details
+## The clone page
 
-Click the name of a clone that needs attention to open a panel below its row.
+Click a clone's row, or press Enter on it, to open its page. The page takes the place of the clone list, as Preferences does. Its header shows **Back to the list**, the clone's name, account and status, and every action of the row: the launch buttons, the PR badges, **Pull**, **Fetch**, the ⋯ menu ([Clone actions](#clone-actions)) and **Retry repair**. **Back to the list** or **Esc** returns to the list at the same scroll position, with the focus on the clone's row. A pull or a clone in progress keeps the page open and shows its progress in the header.
+
+In a host's tab the page shows that host's clone. A page stays in the tab that opened it when you switch tabs.
+
+The page has three tabs.
 
 **Changes** shows the branch with its ahead and behind counts, incoming commits, changed files and untracked files, as of the last check. Opening it never fetches or pulls.
 
+**History** is empty for now. A later version shows the clone's history there.
+
 **Git configuration** shows **Explained contents of .git/config**: each value Git uses for the commit author, the fetch URL, the credential helpers and the sign-in username, with its source. A value that differs from the account is highlighted with the reason, such as a `user.email` in the repository config. **Repair** applies Gitbox's clone maintenance, **Fix credential** opens the credential screen (also offered when the last check failed or the token expires within 14 days), **Open .git/config** opens the file, and **Check again** rereads it.
+
+### Temporary layout switch
+
+While the layout of the page is being chosen, **Preferences → General → Appearance → Clone layout (temporary)** decides how an open clone shows:
+
+- **Full page** (default): in place of the clone list.
+- **Split**: beside the list, which stays usable; clicking another row opens that clone.
+- **Inline**: the tabs below the clone's row, with **Open as page** to open the full page.
+
+Gitbox keeps the choice on this computer. Only one layout will remain, and this setting goes away then.
 
 ### Pull request badges
 

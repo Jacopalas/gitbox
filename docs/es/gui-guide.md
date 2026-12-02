@@ -100,13 +100,29 @@ Si se vuelve a abrir dentro del intervalo de la comprobación rápida (al menos 
 
 Las comprobaciones en segundo plano nunca toman el bloqueo del índice de Git y siguen funcionando mientras existe un `index.lock`. Gitbox nunca borra un archivo de bloqueo y deja un pull o un clonado interrumpido tal como lo dejó Git. Un clon detenido antes de terminar aparece como incompleto: borra su carpeta y clónalo de nuevo.
 
-## Detalles del clon
+## La página del clon
 
-Haz clic en el nombre de un clon que requiere atención para abrir un panel debajo de su fila.
+Haz clic en la fila de un clon, o pulsa Intro sobre ella, para abrir su página. La página ocupa el lugar de la lista de clones, como hace Preferencias. Su cabecera muestra **Volver a la lista**, el nombre, la cuenta y el estado del clon, y todas las acciones de la fila: los botones de lanzamiento, las insignias de PR, **Pull**, **Fetch**, el menú ⋯ ([Acciones del clon](#acciones-del-clon)) y **Reintentar reparación**. **Volver a la lista** o **Esc** regresa a la lista en la misma posición de desplazamiento, con el foco en la fila del clon. Un pull o un clonado en curso mantiene la página abierta y muestra su progreso en la cabecera.
+
+En la pestaña de un host, la página muestra el clon de ese host. Una página se queda en la pestaña que la abrió cuando cambias de pestaña.
+
+La página tiene tres pestañas.
 
 **Cambios** muestra la rama con sus recuentos por delante y por detrás, los commits entrantes, los archivos modificados y los archivos sin seguimiento, según la última comprobación. Abrirlo nunca hace fetch ni pull.
 
+**Historial** está vacío por ahora. Una versión posterior muestra ahí el historial del clon.
+
 **Configuración git** muestra **Contenido explicado de .git/config**: cada valor que Git usa para el autor del commit, la URL de fetch, los helpers de credenciales y el nombre de usuario de inicio de sesión, con su origen. Un valor que difiere de la cuenta se resalta con el motivo, como un `user.email` en la configuración del repositorio. **Reparar** aplica el mantenimiento de clones de Gitbox, **Corregir credencial** abre la pantalla de credenciales (también se ofrece cuando la última comprobación falló o el token caduca en 14 días o menos), **Abrir .git/config** abre el archivo y **Comprobar de nuevo** lo vuelve a leer.
+
+### Interruptor temporal de vista
+
+Mientras se elige la vista de la página, **Preferencias → General → Apariencia → Vista del clon (temporal)** decide cómo se muestra un clon abierto:
+
+- **Página completa** (predeterminada): en lugar de la lista de clones.
+- **Dividida**: junto a la lista, que sigue disponible; hacer clic en otra fila abre ese clon.
+- **En la fila**: las pestañas debajo de la fila del clon, con **Abrir como página** para abrir la página completa.
+
+Gitbox guarda la elección en este ordenador. Solo quedará una vista, y entonces este ajuste desaparece.
 
 ### Insignias de pull requests
 

@@ -15,6 +15,7 @@ El icono del engranaje abre **Preferencias** en lugar de la vista actual; **Volv
 - **Apariencia → Idioma**: English o Español. Se aplica al momento.
 - **Apariencia → Tema**: Sistema, Claro u Oscuro.
 - **Apariencia → Sesiones**: **Pestañas** (predeterminado) o **Píldora**, la forma en que la ventana principal cambia entre ordenadores ([Modo remoto](remote-mode.md)).
+- **Apariencia → Vista del clon (temporal)**: **Página completa** (predeterminada), **Dividida** o **En la fila**, cómo se muestra un clon abierto mientras se elige su vista ([Usar Gitbox](gui-guide.md#interruptor-temporal-de-vista)).
 - **Inicio → Ejecutar al inicio**: abre Gitbox al iniciar sesión en macOS (un launch agent) y en Windows (la clave `Run` del registro del usuario). Linux indica que no lo admite.
 
 **Este ordenador** pertenece a la sesión que está en pantalla. En la pestaña de un host se lee **Equipo** y el alias, y sus opciones pertenecen a ese host.

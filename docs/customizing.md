@@ -15,6 +15,7 @@ The gear icon opens **Preferences** in place of the current view; **Back**, the 
 - **Appearance → Language**: English or Español. It applies at once.
 - **Appearance → Theme**: System, Light or Dark.
 - **Appearance → Sessions**: **Tabs** (default) or **Pill**, how the main window switches between computers ([Remote mode](remote-mode.md)).
+- **Appearance → Clone layout (temporary)**: **Full page** (default), **Split** or **Inline**, how an open clone shows while its layout is being chosen ([Using Gitbox](gui-guide.md#temporary-layout-switch)).
 - **Startup → Run at startup**: opens Gitbox at login on macOS (a launch agent) and Windows (the user's `Run` registry key). Linux reports it as unsupported.
 
 **This computer** belongs to the session on screen. In a host's tab it reads **Host** and the alias, and its options belong to that host.
