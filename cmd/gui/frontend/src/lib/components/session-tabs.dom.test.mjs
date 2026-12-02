@@ -89,6 +89,9 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
   }
   // The order of the host tabs Go saves at quit (#523).
   const tabOrders = []
+  // alpha's answer for a clone's details, held until a test gives it (#547).
+  const alphaDetail = Promise.withResolvers()
+  const details = (branch) => ({ branch, ahead: 0, behind: 2, changed: [], untracked: [], incoming: [] })
   const common = {
     MarkStartup: async () => {},
     // The main window: tabs are its default, as Go reports it (#389).
@@ -145,6 +148,8 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
     GetStartupSnapshot: async () => home,
     GetAllStatus: async () => homeRows,
     GetPRSettings: async () => ({ enabled: true, includeDrafts: false }),
+    GetRepoDetail: async () => details('home-branch'),
+    GetIdentityProof: async () => ({ git: {} }),
   }
   const native = fakeBridge(window, common, {}, {
     // The remote host's answers, through SessionCall.
@@ -154,6 +159,7 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
       GetAllStatus: async () => workRows,
       RefreshStatus: async () => { emit('status:updated', workRows, remoteID) },
       GetPRSettings: async () => ({ enabled: false, includeDrafts: false }),
+      GetRepoDetail: () => alphaDetail.promise,
     },
     // A second host, for the tab order and the tab keys (#460); the rest of
     // its answers are the shared ones.
@@ -188,7 +194,7 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
   }
   // setView is SetViewMode: Go records the mode and tells the window.
   const setView = (next) => { mode = next; emit('session:view', next) }
-  return { ...ui, native, go, emit, tab, tablist, pill, alphaLoads, setView, requestManage, tabOrders }
+  return { ...ui, native, go, emit, tab, tablist, pill, alphaLoads, setView, requestManage, tabOrders, alphaDetail, details }
 }
 
 // chooseHost picks alias in the + menu of the tabs (#474), or in pill view
@@ -310,6 +316,41 @@ test('switching tabs shows each session alone, and a modal stays with its tab', 
   // Go follows the tab on screen, for the bindings that act on Go's active session.
   const switches = native.calls.filter((c) => c.name === 'OpenSession').map((c) => c.args[0])
   assert.deepEqual(switches, [remoteID, 'local', remoteID, 'local', remoteID])
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('a clone page shows its host\'s data, and a load started in one tab ends in that tab (#547)', async (t) => {
+  const ui = await tabbedWindow(t)
+  const { fireEvent, waitFor, within, window, tab, native, alphaDetail, details } = ui
+  const doc = window.document
+  const row = (key) => [...doc.querySelectorAll('.list-pane .repo-row')].find((el) => el.dataset.repoKey === key)
+  const page = () => doc.querySelector('section.clone-page')
+  const reads = () => native.calls.filter((c) => c.name === 'GetRepoDetail').map((c) => [c.session, ...c.args])
+
+  // alpha's clone opens on alpha's tab, and asks alpha for its details.
+  await waitFor(() => assert.ok(row('worksrc/example/work-behind')))
+  await fireEvent.click(row('worksrc/example/work-behind'))
+  await waitFor(() => assert.ok(page()))
+  await waitFor(() => assert.deepEqual(reads(), [[remoteID, 'worksrc', 'example/work-behind']]))
+
+  // This computer comes on screen before alpha answers, and alpha's answer stays with alpha.
+  await fireEvent.click(tab('local'))
+  await waitFor(() => assert.ok(text(window).includes('homesrc')))
+  assert.equal(page(), null, 'this computer has no clone open')
+  alphaDetail.resolve(details('alpha-branch'))
+  for (let i = 0; i < 6; i++) await ui.tick()
+  assert.ok(!text(window).includes('alpha-branch'))
+
+  // This computer opens its own clone, through its own session.
+  await fireEvent.click(row('homesrc/example/home-dirty'))
+  await waitFor(() => assert.ok(within(page()).getByText('home-branch')))
+  assert.deepEqual(reads().at(-1), [undefined, 'homesrc', 'example/home-dirty'])
+
+  // Back on alpha: its page, with alpha's answer and nothing of this computer's.
+  await fireEvent.click(tab(remoteID))
+  await waitFor(() => assert.ok(page() && within(page()).queryByText('alpha-branch')))
+  assert.equal(page().getAttribute('aria-label'), 'Clone example/work-behind')
+  assert.ok(!text(window).includes('home-branch'))
   assert.deepEqual(native.unexpected, [])
 })
 

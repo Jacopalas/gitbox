@@ -38,6 +38,8 @@ export const PREF_SECTIONS: PrefSection[] = [
         option('language', 'settings.language', ['english', 'español', 'idioma']),
         option('theme', 'settings.theme', ['dark', 'light', 'oscuro', 'claro', 'color']),
         option('sessionView', 'settings.sessionView', ['tabs', 'pill', 'pestañas', 'píldora', 'remote']),
+        // TEMPORARY (#547): removed with the layouts the smoke test drops.
+        option('cloneLayout', 'settings.cloneLayout', ['clone', 'page', 'split', 'inline', 'clon', 'página', 'dividida']),
       ] },
       { id: 'startup', title: 'prefs.group.startup', options: [
         option('runAtStartup', 'settings.runAtStartup', ['login', 'autostart', 'inicio']),

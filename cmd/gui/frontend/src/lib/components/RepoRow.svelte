@@ -24,6 +24,10 @@
     expandedRepo: string | null;
     repoDetail: RepoDetailView | null;
     detailLoading: boolean;
+    // TEMPORARY (#547): the inline layout draws the open clone below its
+    // row, with a button that opens it as a page (expandClone).
+    inlineDetail: boolean;
+    expandClone: () => void;
     repoActions: (source: string, name: string, state: RepoState, forDetail: boolean, credentialStatus?: string) => ErrorActions;
     credentialStatuses: Record<string, CredentialStatus>;
     fixProofCredential: (account: string) => void;
@@ -89,6 +93,13 @@
   // Healthy rows fade until hovered, so problems stand out; the view sets
   // it only when some row in it needs me.
   export let fadeHealthy = false;
+  // The open clone (#547) marks its row in the list; the clone page's
+  // header shows the row with every action and no activation of its own.
+  export let open = false;
+  export let header = false;
+  // The page's header opens its own menu and PR list, so the row under it
+  // or beside it does not open them too.
+  $: menuKey = header ? `${repoKey}@page` : repoKey;
   // Shared with the whole list (RowProps; the detail fields go to RepoTree).
   export let deleteMode: boolean;
   export let folderDeleteFailures: Record<string, string> = {};
@@ -207,7 +218,7 @@
   }
 
   async function showPRs(kind: PRSelection['kind'], event: MouseEvent) {
-    const key = `${repoKey}|${kind}`;
+    const key = `${menuKey}|${kind}`;
     const opened = openPRPopover !== key;
     togglePRPopover({ key, accountKey: rowAccountKey, repoName, kind });
     if (opened && event.detail === 0) {
@@ -295,8 +306,8 @@
     {#if prSummary.authored.length > 0}
       <div class="pr-badge-wrap">
         <button type="button" class="pr-badge pr-badge-authored"
-          aria-expanded={openPRPopover === `${repoKey}|authored`}
-          aria-controls={openPRPopover === `${repoKey}|authored` ? 'pr-status' : undefined}
+          aria-expanded={openPRPopover === `${menuKey}|authored`}
+          aria-controls={openPRPopover === `${menuKey}|authored` ? 'pr-status' : undefined}
           on:click|stopPropagation={(e) => showPRs('authored', e)}
           title={$t(prSummary.authored.length === 1 ? 'row.prAuthoredOne' : 'row.prAuthored', { n: prSummary.authored.length })}>
           &#128221; {prSummary.authored.length}
@@ -306,8 +317,8 @@
     {#if prSummary.reviewRequested.length > 0}
       <div class="pr-badge-wrap">
         <button type="button" class="pr-badge pr-badge-review"
-          aria-expanded={openPRPopover === `${repoKey}|review`}
-          aria-controls={openPRPopover === `${repoKey}|review` ? 'pr-status' : undefined}
+          aria-expanded={openPRPopover === `${menuKey}|review`}
+          aria-controls={openPRPopover === `${menuKey}|review` ? 'pr-status' : undefined}
           on:click|stopPropagation={(e) => showPRs('review', e)}
           title={$t(prSummary.reviewRequested.length === 1 ? 'row.prReviewOne' : 'row.prReview', { n: prSummary.reviewRequested.length })}>
           &#128064; {prSummary.reviewRequested.length}
@@ -324,14 +335,9 @@
   <span class="container-icon" class:workspace-stale={!!issue} title={label} aria-label={label} role="img">📁</span>
 {/snippet}
 
-<div class="repo-row" class:repo-row-clickable={rowOpensDetail}
-  class:repo-row-nested={depth > 0} class:calm
-  style="--depth: {depth}"
-  role="button"
-  tabindex={rowOpensDetail ? 0 : -1}
-  aria-disabled={!rowOpensDetail}
-  on:click={() => activateRepoRow(rowSourceKey, repoName, state.status)}
-  on:keydown={onActivateKey(() => activateRepoRow(rowSourceKey, repoName, state.status))}>
+<!-- Everything a row shows after its activation: the list's row and the
+     clone page's header (#547) draw the same content. -->
+{#snippet rowBody()}
   {#if folderDeleteFailures[repoKey]}
     <span class="folder-delete-failure" title={folderDeleteFailures[repoKey]}>{$t('deleteClone.failed')}</span>
   {/if}
@@ -388,8 +394,8 @@
       {@render quickLaunch(repoKey)}
       <button class="icon-btn btn-fetch" on:click|stopPropagation={() => fetchRepo(rowSourceKey, repoName)} title={$t('repo.fetchOrigin')} aria-label={$t('repo.fetchOrigin')} disabled={!!fetchingRepos[repoKey]}><span class="icon-spin" class:spinning={fetchingRepos[repoKey]}><UIIcon name="fetch" /></span></button>
       <div class="action-menu-container">
-        <button class="icon-btn btn-kebab" on:click|stopPropagation={() => toggleActionMenu(repoKey)} title={$t('repo.actions')} aria-label={$t('repo.actions')} aria-haspopup="menu"><UIIcon name="dots" /></button>
-        {#if actionMenuRepo === repoKey}
+        <button class="icon-btn btn-kebab" on:click|stopPropagation={() => toggleActionMenu(menuKey)} title={$t('repo.actions')} aria-label={$t('repo.actions')} aria-haspopup="menu"><UIIcon name="dots" /></button>
+        {#if actionMenuRepo === menuKey}
           <div transition:fade={{ duration: 80 }}>
             <LauncherMenu
               kind="repo"
@@ -419,7 +425,22 @@
   {#if deleteMode}
     <button use:ro={'stopTrackingRepo'} class="icon-btn icon-btn-danger btn-delete-x" on:click|stopPropagation={() => askDelete(rowSourceKey, repoName, state.status)} title={$t('row.stopTracking', { name: repoName })} aria-label={$t('row.stopTracking', { name: repoName })}><UIIcon name="x" /></button>
   {/if}
-</div>
+{/snippet}
+
+{#if header}
+  <div class="repo-row" style="--depth: {depth}" data-repo-key={repoKey}>{@render rowBody()}</div>
+{:else}
+<div class="repo-row" class:repo-row-clickable={rowOpensDetail}
+  class:repo-row-nested={depth > 0} class:calm class:repo-row-open={open}
+  style="--depth: {depth}"
+  data-repo-key={repoKey}
+  role="button"
+  tabindex={rowOpensDetail ? 0 : -1}
+  aria-disabled={!rowOpensDetail}
+  aria-current={open ? 'true' : undefined}
+  on:click={() => activateRepoRow(rowSourceKey, repoName, state.status)}
+  on:keydown={onActivateKey(() => activateRepoRow(rowSourceKey, repoName, state.status))}>{@render rowBody()}</div>
+{/if}
 {#if state.repairWarnings?.length}
   <div class="repair-warning" style:margin-left={depth * 16 + 20 + 'px'}>
     <div>
@@ -561,4 +582,5 @@
   /* ── Repo detail panel ── */
   .repo-row-clickable { cursor: pointer; }
   .repo-row-clickable:hover { background: var(--bg-row-hover); }
+  .repo-row-open, .repo-row-open:hover { background: var(--bg-hover); }
 </style>

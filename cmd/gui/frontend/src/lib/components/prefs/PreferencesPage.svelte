@@ -17,6 +17,8 @@
   import { openExternal } from '../../external';
   import type { ThemeChoice } from '../../theme';
   import { PREF_SECTIONS, optionMatches } from '../../prefs';
+  import { CLONE_LAYOUTS, cloneLayout, setCloneLayout } from '../../clone-layout';
+  import type { CloneLayout } from '../../clone-layout';
   import type { PrefGroup, PrefSection } from '../../prefs';
   import PrefOption from './PrefOption.svelte';
   import ChoiceThumbs from './ChoiceThumbs.svelte';
@@ -104,6 +106,11 @@
     }
   }
   onMount(loadViewMode);
+
+  // TEMPORARY (#547): how an open clone shows, until one layout is chosen.
+  const cloneLayoutLabels: Record<CloneLayout, string> = {
+    full: 'settings.cloneLayoutFull', split: 'settings.cloneLayoutSplit', inline: 'settings.cloneLayoutInline',
+  };
 
   const themeChoices: ThumbChoice[] = [
     { value: 'system', label: 'theme.system', art: 'system' },
@@ -227,6 +234,15 @@
                       {:else if opt.id === 'sessionView' && view}
                         <PrefOption option={opt}>
                           <ChoiceThumbs choices={viewChoices} selected={view.mode} labelledBy="pref-sessionView-label" onSelect={setViewMode} />
+                        </PrefOption>
+                      {:else if opt.id === 'cloneLayout'}
+                        <!-- TEMPORARY (#547): the layout switch for the smoke test. -->
+                        <PrefOption option={opt} group>
+                          <div class="seg">
+                            {#each CLONE_LAYOUTS as layout}
+                              <button class="seg-btn" aria-pressed={$cloneLayout === layout} on:click={() => setCloneLayout(layout)}>{$t(cloneLayoutLabels[layout])}</button>
+                            {/each}
+                          </div>
                         </PrefOption>
                       {:else if opt.id === 'runAtStartup'}
                         <PrefOption option={opt} group>

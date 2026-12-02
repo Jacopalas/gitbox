@@ -15,7 +15,8 @@
   import { canCreateWith, type HealthFix } from './lib/status';
   import { editorOff } from './lib/remotehost';
   import type { ErrorActions } from './lib/explain';
-  import { commandKey, typingIn } from './lib/keyboard';
+  import { commandKey, dialogOnScreen, typingIn } from './lib/keyboard';
+  import { cloneLayout } from './lib/clone-layout';
   import { resolveView, viewAccount, accountView, attentionCounts } from './lib/views';
   import { createTexts, languageStore, normalizeLanguage } from './lib/i18n';
   import { errorText } from './lib/notices';
@@ -32,6 +33,7 @@
   import AttentionView from './lib/components/AttentionView.svelte';
   import AccountView from './lib/components/AccountView.svelte';
   import RepoList from './lib/components/RepoList.svelte';
+  import ClonePage from './lib/components/ClonePage.svelte';
   import type { RowProps } from './lib/components/RepoRow.svelte';
   import Footer from './lib/components/Footer.svelte';
   import UpdatePill from './lib/components/UpdatePill.svelte';
@@ -93,7 +95,7 @@
 
   let languageChoice: 'en' | 'es' = 'en';
 
-  // A repo row toggles its detail panel once its first scan is in.
+  // A repo row opens its clone (#547) once its first scan is in.
   function activateRepoRow(sourceKey: string, repoName: string, status: string) {
     if (status !== 'unknown') toggleRepoDetail(sourceKey, repoName, status);
   }
@@ -615,7 +617,7 @@
       .catch((e) => console.error('saving layout failed', e));
   }
 
-  // setView switches views; the detail panel and any open menu close.
+  // setView switches views; the open clone and any open menu close.
   function setView(next: string) {
     page = 'dashboard';
     view = next;
@@ -712,8 +714,19 @@
     return sweepDialog.sweepBranches(sourceKey, repoKey, terminal);
   };
 
-  // ── Repo detail panel ──
+  // ── The open clone (#547) ──
+  // expandedRepo is the one record of which clone is open ("source/repo").
+  // The temporary layout switch (lib/clone-layout.ts) only chooses how it
+  // shows: a page in place of the list, a page beside it, or its tabs
+  // below its row. The inline layout's button opens the same clone as a
+  // page (asPage); opening a clone resets it.
   let expandedRepo: string | null = null;
+  let asPage = false;
+  $: openLayout = asPage ? 'full' : $cloneLayout;
+  // The list stays mounted under a full page, so its scroll position
+  // survives; Back returns the focus to the clone's row.
+  let listPane: HTMLElement | undefined;
+  let clonePane: HTMLElement | undefined;
   let repoDetail: RepoDetailView | null = null;
   let detailLoading = false;
   const detailLoader = createDetailLoader(bridge.getRepoDetail);
@@ -723,12 +736,16 @@
     detailLoading = false;
   }
 
-  // Auto-collapse expanded detail when the clone becomes unavailable.
+  // While the open clone is unavailable (a pull or clone running, its
+  // folder gone) its details drop. The inline panel folds; a page stays,
+  // its header showing the progress, and the next status reloads it.
   $: if (expandedRepo) {
     const st = $repoStates[expandedRepo];
     if (st && detailLocked(st.status)) {
-      expandedRepo = null;
+      detailLoader.cancel();
+      detailLoading = false;
       repoDetail = null;
+      if (openLayout === 'inline') expandedRepo = null;
     }
   }
 
@@ -737,12 +754,12 @@
     if (detailLocked(status)) return;
     const key = `${sourceKey}/${repoName}`;
     if (expandedRepo === key) {
-      detailLoader.cancel();
-      expandedRepo = null;
-      repoDetail = null;
+      void closeClone();
       return;
     }
     expandedRepo = key;
+    asPage = false;
+    void focusPage();
     if (status === 'clean') {
       detailLoader.cancel();
       repoDetail = null;
@@ -750,6 +767,38 @@
     } else {
       void loadRepoDetail(sourceKey, repoName);
     }
+  }
+
+  // A full page takes the focus to its Back button, as a new screen does.
+  async function focusPage() {
+    await tick();
+    if (openLayout === 'full') clonePane?.querySelector<HTMLElement>('.clone-back')?.focus();
+  }
+
+  // expandClone opens the inline clone as a page (inline layout only).
+  function expandClone() {
+    asPage = true;
+    void focusPage();
+  }
+
+  // closeClone is Back and Esc: the list shows again where it was, with
+  // the focus on the clone's row.
+  async function closeClone() {
+    const key = expandedRepo;
+    detailLoader.cancel();
+    expandedRepo = null;
+    repoDetail = null;
+    await tick();
+    [...(listPane?.querySelectorAll<HTMLElement>('.repo-row') ?? [])].find((row) => row.dataset.repoKey === key)?.focus();
+  }
+
+  // Esc closes the open clone, unless a dialog, a menu, the PR list or a
+  // text field has it first.
+  function cloneKey(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !expandedRepo || !active || page !== 'dashboard' || e.defaultPrevented) return;
+    if (prSelection || actionMenuRepo || actionMenuAccount || typingIn(e.target) || dialogOnScreen(document)) return;
+    e.preventDefault();
+    void closeClone();
   }
 
   async function loadRepoDetail(sourceKey: string, repoName: string) {
@@ -763,7 +812,7 @@
   }
 
   // refreshDetail reloads the open detail panel after a status refresh,
-  // unless its clone is now unavailable (a reactive statement collapses it).
+  // unless its clone is now unavailable (a reactive statement handles it).
   function refreshDetail() {
     if (expandedRepo && !detailLocked($repoStates[expandedRepo]?.status)) {
       const slash = expandedRepo.indexOf('/');
@@ -1235,7 +1284,7 @@
   $: rowProps = {
     deleteMode, folderDeleteFailures, fetchingRepos: $fetchingRepos, collapsedRepos, workspaceChoices: $workspaceChoices,
     revealLabel, configEditors, configProfiles, configAIHarnesses, actionMenuRepo, openPRPopover,
-    expandedRepo, repoDetail, detailLoading, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
+    expandedRepo, repoDetail, detailLoading, inlineDetail: openLayout === 'inline', expandClone, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
     activateRepoRow, askDelete, syncRepo, cloneRepo, fetchRepo, toggleActionMenu, closeActionMenu,
     togglePRPopover, sweepBranches,
     toggleContainer, rescanContainer, chooseWorkspace, findWorkspaceFolder, toggleRepoCollapsed, isContainerRepo, showAccountView,
@@ -1461,6 +1510,7 @@
   if (prSelection && !inPRPopover) closePRPopover();
 }} on:keydown={(e) => {
   sidebarKey(e);
+  cloneKey(e);
   if (e.key === 'Escape' && prSelection && active) closePRAndFocusBadge();
 }} />
 
@@ -1556,7 +1606,12 @@
         {checkGitignorePref} bind:doctorSummary bind:credentialFindings={$credentialFindings} {terminalsManagerOpening} {appVersion}
         {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
         {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminalsManagerWindow} />
-    {:else if currentView === 'attention'}
+    {:else}
+    <!-- ── THE LIST, AND THE OPEN CLONE'S PAGE (#547) ── -->
+    {@const showPage = !!expandedRepo && openLayout !== 'inline'}
+    <div class="clone-area" class:split={showPage && openLayout === 'split'}>
+    <div class="list-pane" bind:this={listPane} inert={showPage && openLayout === 'full'}>
+    {#if currentView === 'attention'}
       <!-- ── NEEDS ATTENTION ── -->
       <AttentionView {rankOf} repoNesting={$repoNesting} credStatuses={$credStatuses} {rowProps} {setView} {fixCredential} onAddAccount={addAccount} {askDeleteAccount} />
     {:else if currentView === 'all'}
@@ -1568,6 +1623,16 @@
       <AccountView accountKey={viewAcct} repoNesting={$repoNesting} {rankOf} credStatuses={$credStatuses} {actionMenuAccount} {rowProps}
         {toggleAccountMenu} {closeAccountMenu} {askDeleteAccount} {openEditAccount} {openCredChange} {openDiscover} {openCreateRepo} {fixCredential}
         {pullBusy} {pullAccount} />
+    {/if}
+    </div>
+    {#if showPage && expandedRepo}
+      <div class="clone-pane" class:over={openLayout === 'full'} bind:this={clonePane}>
+        {#key expandedRepo}
+          <ClonePage repoKey={expandedRepo} {rowProps} onBack={closeClone} />
+        {/key}
+      </div>
+    {/if}
+    </div>
     {/if}
     </main>
   </div>
@@ -1667,5 +1732,13 @@
   /* In the card, the first item of every view keeps some air under the
      session's band (#474), like the sidebar (Sidebar.svelte). */
   :global(html[data-frame]) .content { padding-top: 10px; }
+  /* The list and the open clone (#547). A full page covers the list, which
+     stays laid out underneath so its scroll position survives; split puts
+     the page beside it. Each pane sizes its rows to its own width. */
+  .clone-area { flex: 1; min-height: 0; display: flex; position: relative; }
+  .list-pane { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; container: content / inline-size; }
+  .clone-pane { display: flex; min-width: 0; min-height: 0; }
+  .clone-pane.over { position: absolute; inset: 0; z-index: 1; }
+  .clone-area.split .clone-pane { flex: 1.25; border-left: 1px solid var(--border); padding-top: 6px; }
   /* Holds the rail's place while the full sidebar opens over the content. */
 </style>

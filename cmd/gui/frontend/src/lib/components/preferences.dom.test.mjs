@@ -72,7 +72,8 @@ test('every option reachable from the old panel has a home on the page', async (
   render(PreferencesPage, { props: prefsProps() })
   await settled(ui)
   const ids = [...ui.window.document.querySelectorAll('[data-option]')].map((el) => el.dataset.option)
-  assert.deepEqual(ids, ['language', 'theme', 'sessionView', 'runAtStartup', 'configFile', 'fleetRecipe', 'roots',
+  // cloneLayout is the temporary layout switch of #547.
+  assert.deepEqual(ids, ['language', 'theme', 'sessionView', 'cloneLayout', 'runAtStartup', 'configFile', 'fleetRecipe', 'roots',
     'quickCheck', 'maxFetchAge', 'idleSweep', 'pullPlan', 'prBadges', 'includeDrafts', 'globalGitignore',
     'terminals', 'systemCheck', 'version', 'author'])
   assert.ok(screen.getByRole('button', { name: 'Open in Editor' }))
