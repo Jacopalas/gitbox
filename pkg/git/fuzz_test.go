@@ -2,6 +2,8 @@ package git
 
 import (
 	"bufio"
+	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -138,6 +140,75 @@ func FuzzParseTracking(f *testing.F) {
 			if branch == "" || branch == "HEAD" || !isObjectID(commit) {
 				t.Fatalf("origin entry %q = %q", branch, commit)
 			}
+		}
+	})
+}
+
+// FuzzGraphLayout lays out a history built from the input, split into
+// pages the input chooses. Each page must pass checkLayout (each commit
+// once, every parent edge reaching its parent or an open lane, the lanes
+// exactly the commits still awaited). With children before parents, the
+// pages must draw what one page draws; with dates skewed, a parent may
+// come first, and the layout must still hold.
+func FuzzGraphLayout(f *testing.F) {
+	f.Add([]byte{9, 2, 41, 7, 0, 3, 88, 1, 5, 2, 19, 4, 0, 6, 2, 33, 1, 7}, false)
+	f.Add([]byte{12, 4, 200, 3, 17, 90, 4, 4, 4, 4, 1, 2, 3, 250, 6, 7}, false)
+	f.Add([]byte{6, 3, 3, 3, 3, 3, 3, 9, 9, 9}, true)
+	f.Fuzz(func(t *testing.T, data []byte, skew bool) {
+		next := func() int {
+			if len(data) == 0 {
+				return 0
+			}
+			b := data[0]
+			data = data[1:]
+			return int(b)
+		}
+		n := next()%40 + 1
+		commits := make([]historyCommit, n)
+		for i := range commits {
+			commits[i].Hash = fmt.Sprintf("c%02d", i)
+		}
+		// Commit i takes up to four parents among the older ones (i+1..n-1);
+		// a few take a parent outside the history, as a page does.
+		for i := range commits {
+			for range next() % 5 {
+				switch r := next(); {
+				case r%11 == 10:
+					commits[i].Parents = append(commits[i].Parents, fmt.Sprintf("x%02d", r%7))
+				case i+1 < n:
+					commits[i].Parents = append(commits[i].Parents, commits[i+1+r%(n-i-1)].Hash)
+				}
+			}
+		}
+		if skew {
+			for range next() % 6 {
+				a, b := next()%n, next()%n
+				commits[a], commits[b] = commits[b], commits[a]
+			}
+		}
+		pick := func() string {
+			if r := next(); r%3 != 0 {
+				return commits[r%n].Hash
+			}
+			return ""
+		}
+		tips := graphTips{Head: pick(), Upstream: pick(), Main: pick()}
+
+		whole, wholeAfter := layoutRows(nil, tips, commits)
+		checkLayout(t, nil, commits, whole, wholeAfter)
+		var paged []GraphRow
+		var open []lane
+		for start := 0; start < n; {
+			end := min(n, start+next()%9+1)
+			rows, after := layoutRows(open, tips, commits[start:end])
+			checkLayout(t, open, commits[start:end], rows, after)
+			paged, open, start = append(paged, rows...), after, end
+		}
+		if len(open) > n*4 {
+			t.Fatalf("%d lanes open for %d commits", len(open), n)
+		}
+		if !skew && (!reflect.DeepEqual(paged, whole) || !reflect.DeepEqual(open, wholeAfter)) {
+			t.Fatalf("pages draw %+v, one page %+v", paged, whole)
 		}
 	})
 }
