@@ -110,7 +110,13 @@ The page has three tabs.
 
 **Changes** shows the branch with its ahead and behind counts, incoming commits, changed files and untracked files, as of the last check. Opening it never fetches or pulls.
 
-**History** is empty for now. A later version shows the clone's history there.
+**History** shows the clone's history as a graph, newest first. Each row is a saved version (commit) with its message, author, date and short hash. Lines on the left join each version to the one it came from, and branch names show as labels, remote ones with a dashed border.
+
+- **You are here** marks the version the folder shows (HEAD), in cyan.
+- While the folder has changes, a dashed **Unsaved changes** node sits above it.
+- Versions not published yet have a hollow blue ring, the published copy's branch carries a cloud, and incoming versions a pull would bring in are dashed. The colours match the clone list.
+
+The first 200 versions load at once, and **Load older history** reads 200 more. The panel on the right names the clone's state and its next step, or **All up to date**. **Git terms**, on by default, shows the Git term and the hash beside each label; turn it off to hide them. Gitbox keeps that choice on this computer. Reading the history never changes the clone and downloads nothing, in a partial clone and on a remote host alike. With reduced motion turned on in the system, the transitions are short fades.
 
 **Git configuration** shows **Explained contents of .git/config**: each value Git uses for the commit author, the fetch URL, the credential helpers and the sign-in username, with its source. A value that differs from the account is highlighted with the reason, such as a `user.email` in the repository config. **Repair** applies Gitbox's clone maintenance, **Fix credential** opens the credential screen (also offered when the last check failed or the token expires within 14 days), **Open .git/config** opens the file, and **Check again** rereads it.
 

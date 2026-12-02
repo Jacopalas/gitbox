@@ -110,7 +110,13 @@ La página tiene tres pestañas.
 
 **Cambios** muestra la rama con sus recuentos por delante y por detrás, los commits entrantes, los archivos modificados y los archivos sin seguimiento, según la última comprobación. Abrirlo nunca hace fetch ni pull.
 
-**Historial** está vacío por ahora. Una versión posterior muestra ahí el historial del clon.
+**Historial** muestra el historial del clon como un gráfico, de lo más reciente a lo más antiguo. Cada fila es una versión guardada (commit) con su mensaje, autor, fecha y hash corto. Las líneas de la izquierda unen cada versión con la versión de la que viene, y los nombres de las ramas aparecen como etiquetas, las remotas con borde discontinuo.
+
+- **Estás aquí** marca la versión que muestra la carpeta (HEAD), en cian.
+- Mientras la carpeta tiene cambios, un nodo discontinuo **Cambios sin guardar** aparece encima.
+- Las versiones aún sin publicar llevan un anillo azul hueco, la rama de la copia publicada lleva una nube, y las versiones entrantes que traería un pull aparecen discontinuas. Los colores coinciden con los de la lista de clones.
+
+Las primeras 200 versiones se cargan a la vez, y **Cargar historial anterior** lee 200 más. El panel de la derecha nombra el estado del clon y su siguiente paso, o **Todo al día**. **Términos de Git**, activado por defecto, muestra el término de Git y el hash junto a cada etiqueta; desactívalo para ocultarlos. Gitbox guarda esa elección en este ordenador. Leer el historial nunca cambia el clon ni descarga nada, tanto en un clon parcial como en un host remoto. Con el movimiento reducido activado en el sistema, las transiciones son fundidos cortos.
 
 **Configuración git** muestra **Contenido explicado de .git/config**: cada valor que Git usa para el autor del commit, la URL de fetch, los helpers de credenciales y el nombre de usuario de inicio de sesión, con su origen. Un valor que difiere de la cuenta se resalta con el motivo, como un `user.email` en la configuración del repositorio. **Reparar** aplica el mantenimiento de clones de Gitbox, **Corregir credencial** abre la pantalla de credenciales (también se ofrece cuando la última comprobación falló o el token caduca en 14 días o menos), **Abrir .git/config** abre el archivo y **Comprobar de nuevo** lo vuelve a leer.
 
