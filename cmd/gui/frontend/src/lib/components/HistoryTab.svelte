@@ -216,7 +216,7 @@
 </div>
 
 <style>
-  .history { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .history { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
   .history-bar { display: flex; justify-content: flex-end; }
   .terms-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
   .history-body { flex: 1; min-height: 0; display: flex; gap: 12px; }

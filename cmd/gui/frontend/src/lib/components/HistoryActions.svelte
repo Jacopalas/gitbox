@@ -198,9 +198,11 @@
   .menu-reason { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
   .menu-empty { margin: 0; padding: 6px 8px; font-size: 12px; color: var(--text-muted); }
   .term { font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace; font-size: 11px; color: var(--text-dim); }
+  /* The toast sits at the foot of the History tab, inside the clone page:
+     fixed to the window, the bars under the page covered it. */
   .history-toast {
-    position: fixed; z-index: 40; left: 50%; bottom: 48px; transform: translateX(-50%);
-    display: flex; align-items: center; gap: 10px; max-width: min(560px, calc(100vw - 32px));
+    position: absolute; z-index: 40; left: 50%; bottom: 12px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 24px); box-sizing: border-box;
     background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px 8px 14px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); font-size: 13px; color: var(--text-primary);
   }
