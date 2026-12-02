@@ -17,6 +17,8 @@ const servedBlock = server.slice(server.indexOf('var servedMethods = []string{')
 const served = new Set([...servedBlock.slice(0, servedBlock.indexOf('\n}\n')).matchAll(/^\t"(\w+)",$/gm)].map((m) => lower(m[1])));
 const UNAVAILABLE = ['openInExplorer', 'openAccountFolder', 'openFileInEditor', 'openRepoConfigInEditor'];
 const REMOTE_OFF = ['setAutostart'];
+// A read-only host refuses the Git writes it serves (#549).
+const GIT_WRITES = ['switchBranch'];
 
 test('I block a blocked call in a remote session and let it through otherwise', async () => {
   const seen = [];
@@ -42,13 +44,13 @@ test('I block exactly the mutations the server does not serve', () => {
     if (!bridgeCalls.has(name)) continue;
     if (served.has(name)) {
       servedMutations++;
-      assert.ok(!ro.READ_ONLY_BLOCKED.has(name), `${name} is served but still blocked`);
+      assert.ok(GIT_WRITES.includes(name) || !ro.READ_ONLY_BLOCKED.has(name), `${name} is served but still blocked`);
     } else {
       assert.ok(ro.READ_ONLY_BLOCKED.has(name), `${name} changes the host and is not served, but is not blocked`);
     }
   }
   assert.ok(servedMutations >= 39, `only ${servedMutations} served mutations found`);
-  const expected = new Set([...mutating.filter((name) => bridgeCalls.has(name) && !served.has(name)), ...UNAVAILABLE, ...REMOTE_OFF]);
+  const expected = new Set([...mutating.filter((name) => bridgeCalls.has(name) && !served.has(name)), ...UNAVAILABLE, ...REMOTE_OFF, ...GIT_WRITES]);
   assert.deepEqual([...ro.READ_ONLY_BLOCKED].sort(), [...expected].sort());
   for (const name of ro.READ_ONLY_BLOCKED) assert.ok(bridgeCalls.has(name), `${name} is blocked but is not a bridge call`);
 });
@@ -138,4 +140,12 @@ test('I mirror the Go capabilities of each session kind', async () => {
   assert.deepEqual({ ...ro.REMOTE_CAPABILITIES }, expected(set('remoteCapabilities')));
   assert.equal(ro.REMOTE_CAPABILITIES.sshLaunch, true, 'positive control: the remote set was parsed');
   for (const needs of Object.values(ro.BLOCKED_WITHOUT)) assert.ok([...tags.values()].includes(needs), `${needs} is not a capability`);
+});
+
+test('a read-only host refuses the branch switch; a writable host and this computer run it (#549)', () => {
+  const writableHost = { ...ro.REMOTE_CAPABILITIES, gitWrites: true };
+  assert.equal(ro.isBlocked('switchBranch', ro.LOCAL_CAPABILITIES), false);
+  assert.equal(ro.isBlocked('switchBranch', writableHost), false);
+  assert.equal(ro.isBlocked('switchBranch', ro.REMOTE_CAPABILITIES), true, 'a host that has not said it is writable');
+  assert.equal(ro.isBlocked('previewSwitch', ro.REMOTE_CAPABILITIES), false, 'the preflight only reads');
 });

@@ -109,6 +109,7 @@ var servedMethods = []string{
 	"PreviewPullAll",
 	"PreviewRoot",
 	"PreviewSweep",
+	"PreviewSwitch",
 	"PullAll",
 	"PullRepo",
 	"RecommendedGlobalGitignoreBody",
@@ -138,6 +139,7 @@ var servedMethods = []string{
 	"SetRepoWorkspace",
 	"StopTrackingRepo",
 	"SuggestAccountKey",
+	"SwitchBranch",
 	"SyncAIHarnesses",
 	"UpdateAccount",
 	"ValidateRemotePath",
@@ -241,6 +243,7 @@ var mutationIdempotence = map[string]string{
 	"SetPRIncludeDrafts":         "setting the same value again changes nothing",
 	"SetRepoContainer":           "setting the same flag again changes nothing",
 	"SetRepoWorkspace":           "setting the same workspace again changes nothing",
+	"SwitchBranch":               "the clone is already on the branch, so a second switch is refused as current and changes nothing",
 	"UpdateAccount":              "writing the same fields again changes nothing; a missing account returns config.not_found",
 }
 
@@ -265,7 +268,7 @@ func newRPCServer(h *headlessShell, log io.Writer) *rpc.Server {
 	srv := &rpc.Server{
 		Handlers:     handlers,
 		ToUserError:  toUserError,
-		Self:         rpc.Hello{Version: version, Commit: commit, OS: runtime.GOOS, Arch: runtime.GOARCH, PID: os.Getpid()},
+		Self:         rpc.Hello{Version: version, Commit: commit, OS: runtime.GOOS, Arch: runtime.GOARCH, PID: os.Getpid(), ReadOnly: h.readOnly},
 		Log:          log,
 		SecretParams: secretParams,
 		// Only a mutation, or a fleet check, is replayed on a repeated

@@ -302,6 +302,7 @@ export interface SessionCapabilities {
   sharedPrefs: boolean;
   savesLayout: boolean;
   sshLaunch: boolean;
+  gitWrites: boolean;
 }
 
 export interface SessionDTO {

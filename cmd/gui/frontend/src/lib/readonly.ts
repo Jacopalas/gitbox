@@ -24,16 +24,19 @@ export interface Capabilities {
   sharedPrefs: boolean;
   savesLayout: boolean;
   sshLaunch: boolean;
+  // gitWrites: the session changes its clones with Git, as the branch
+  // switch does (#549); a read-only host does not.
+  gitWrites: boolean;
 }
 
 export const LOCAL_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
   fileManager: true, localEditor: true, folderPicker: true, gcm: true, autostart: true, recipes: true,
-  diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false,
+  diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false, gitWrites: true,
 });
 
 export const REMOTE_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
   fileManager: false, localEditor: false, folderPicker: false, gcm: false, autostart: false, recipes: false,
-  diagnostics: false, allCalls: false, updateCheck: false, sharedPrefs: false, savesLayout: false, sshLaunch: true,
+  diagnostics: false, allCalls: false, updateCheck: false, sharedPrefs: false, savesLayout: false, sshLaunch: true, gitWrites: false,
 });
 
 // BLOCKED_WITHOUT names the capability each refusable call needs. Every
@@ -43,8 +46,9 @@ export const REMOTE_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
 // are the launches with no remote equivalent (the file manager, the account
 // folder and the host's config files: the Go side refuses them with
 // not_available_remote), autostart, which a remote session keeps off, and
-// the branch switch (#549), which a server does not serve: a mutation a
-// remote server does not serve needs allCalls. The
+// the branch switch (#549), which a read-only host refuses: a host's
+// greeting says whether it is one, and gitWrites follows. A mutation a
+// remote server does not serve would need allCalls. The
 // editor, terminal and AI harness launches open the host's folders over
 // ssh (#243), and the harness refresh is a read. Every other call is a
 // read, a served mutation or a client preference.
@@ -54,7 +58,7 @@ export const BLOCKED_WITHOUT: Readonly<Record<string, keyof Capabilities>> = Obj
   openFileInEditor: 'localEditor',
   openRepoConfigInEditor: 'localEditor',
   setAutostart: 'autostart',
-  switchBranch: 'allCalls',
+  switchBranch: 'gitWrites',
 });
 
 // READ_ONLY_BLOCKED are the calls a session can refuse.

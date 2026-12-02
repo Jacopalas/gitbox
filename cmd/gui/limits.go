@@ -97,6 +97,7 @@ const (
 var remoteWorkBounds = map[string]time.Duration{
 	// The repository mutations (#295), as long as their work may take.
 	"PullRepo":         healReadTimeout + pullTimeout + fetchTimeout,
+	"SwitchBranch":     healReadTimeout + pullTimeout,
 	"CreateNewRepo":    createRepoTimeout,
 	"Reconcile":        reconcileBound,
 	"AdoptClones":      reconcileBound,
@@ -138,6 +139,7 @@ var remoteWorkBounds = map[string]time.Duration{
 	"OpenRepoInBrowser":              healReadTimeout,
 	"GetRepoDetail":                  statusTimeout,
 	"GetRepoHistory":                 statusTimeout,
+	"PreviewSwitch":                  statusTimeout,
 	"PreviewSweep":                   statusTimeout,
 	"RepoWorkspaceFiles":             statusTimeout,
 	"CheckGlobalIdentity":            statusTimeout,

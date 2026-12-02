@@ -32,6 +32,7 @@ func TestSessionCapabilitiesOfEachKind(t *testing.T) {
 			SharedPrefs:  true,
 			SavesLayout:  true,
 			SSHLaunch:    false,
+			GitWrites:    true,
 		},
 		sessionRemote: {
 			FileManager:  false,
@@ -46,6 +47,7 @@ func TestSessionCapabilitiesOfEachKind(t *testing.T) {
 			SharedPrefs:  false,
 			SavesLayout:  false,
 			SSHLaunch:    true,
+			GitWrites:    false, // no host has greeted these sessions yet
 		},
 	}
 

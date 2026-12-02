@@ -215,6 +215,12 @@ func repoMutationRows() []contractRow {
 		{name: "PullRepo unknown repo", terminal: checkoutTerminal("pull:done"), call: func(b Backend) (any, error) { b.PullRepo("acct", "org/none"); return nil, nil }},
 		{name: "RepairRepoIdentity", call: func(b Backend) (any, error) { return none(b.RepairRepoIdentity("acct", "org/repo")) }},
 		{name: "RepairRepoIdentity again", call: func(b Backend) (any, error) { return none(b.RepairRepoIdentity("acct", "org/repo")) }},
+		// The sweep's subtest left the branch gone in the clone. A switch
+		// ends with the status pass it asks for.
+		{name: "SwitchBranch", until: []string{"status:updated"}, call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/repo", "gone", false) }},
+		{name: "SwitchBranch again", call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/repo", "gone", false) }},
+		{name: "SwitchBranch back", until: []string{"status:updated"}, call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/repo", "main", false) }},
+		{name: "SwitchBranch unknown repo", call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/none", "main", false) }},
 		{name: "ConfirmSweep", call: func(b Backend) (any, error) {
 			return b.ConfirmSweep("acct", "org/repo", b.PreviewSweep("acct", "org/repo")), nil
 		}},

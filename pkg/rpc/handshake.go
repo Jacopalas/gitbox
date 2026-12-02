@@ -37,6 +37,10 @@ type Hello struct {
 	// server serves this session in its own process instead (#247): the
 	// work of the session stops when its link drops.
 	Fallback string `json:"fallback,omitempty"`
+	// ReadOnly is set by a host that changes nothing it reads: the window
+	// locks the Git writes, such as a branch switch, that it would refuse
+	// (#549).
+	ReadOnly bool `json:"readOnly,omitempty"`
 }
 
 // clientHello is the client's answer.

@@ -203,7 +203,6 @@ var methodClass = map[string]methodInfo{
 	"ReplayLogRequests":   {classLocal, "sessions", false},
 	"ShowWindow":          {classLocal, "P1a", false},
 	"SuggestAccountKey":   {classRemote, "P4", false},
-	// Not served: a remote window refuses it (switch.go).
 	"SwitchBranch":        {classRemote, "#549", true},
 	"TitleBarDoubleClick": {classLocal, "window frame", false},
 	"UpdateAccount":       {classRemote, "P5", true},

@@ -59,13 +59,17 @@ type SessionCapabilities struct {
 	// SSHLaunch: editors, terminals and AI harnesses open the session's
 	// folders over ssh from this computer (remote_launch.go).
 	SSHLaunch bool `json:"sshLaunch"`
+	// GitWrites: the session changes its clones with Git, as the branch
+	// switch does (SwitchBranch, #549). A read-only host, and a remote
+	// session before its host greeted it, do not (readonly.ts).
+	GitWrites bool `json:"gitWrites"`
 }
 
 var (
 	localCapabilities = SessionCapabilities{
 		FileManager: true, LocalEditor: true, FolderPicker: true, GCM: true,
 		Autostart: true, Recipes: true, Diagnostics: true, AllCalls: true,
-		UpdateCheck: true, SharedPrefs: true, SavesLayout: true,
+		UpdateCheck: true, SharedPrefs: true, SavesLayout: true, GitWrites: true,
 	}
 	remoteCapabilities = SessionCapabilities{SSHLaunch: true}
 )
@@ -85,9 +89,23 @@ func (m *managedSession) kind() sessionKind {
 // capabilities is what the session offers the window.
 func (m *managedSession) capabilities() SessionCapabilities {
 	if m.kind() == sessionRemote {
-		return remoteCapabilities
+		caps := remoteCapabilities
+		if b := m.remoteBackend(); b != nil {
+			hello := b.Hello()
+			caps.GitWrites = hello.Version != "" && !hello.ReadOnly
+		}
+		return caps
 	}
 	return localCapabilities
+}
+
+// remoteBackend is the connection of a remote session, or nil.
+func (m *managedSession) remoteBackend() *RemoteBackend {
+	if m.remote != nil {
+		return m.remote.backend
+	}
+	b, _ := m.backend.(*RemoteBackend)
+	return b
 }
 
 // formatError turns the error of a call on the session into what the

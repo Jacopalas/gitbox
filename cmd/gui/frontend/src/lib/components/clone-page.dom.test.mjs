@@ -529,15 +529,28 @@ test('switching from the History menu moves You are here, and Go back returns (#
   assert.deepEqual(native.unexpected, [])
 })
 
-test('a remote window locks the switch and its bridge refuses the call (#549)', async (t) => {
+test('a writable host switches from the History menu; a read-only host locks it and its bridge refuses (#549)', async (t) => {
   const ui = await historyMenus(t)
-  const { native, pill, menuOf, entries, closeMenu, defaultBundle, REMOTE_CAPABILITIES, bridgeFor } = ui
-  defaultBundle.capabilities.set(REMOTE_CAPABILITIES)
-  const menu = await menuOf(pill('origin/topic'))
+  const { native, pill, menuOf, entries, closeMenu, fireEvent, waitFor, defaultBundle, REMOTE_CAPABILITIES, bridgeFor } = ui
+  const doc = ui.window.document
+
+  // A remote session whose host greeted it as writable runs the switch.
+  defaultBundle.capabilities.set({ ...REMOTE_CAPABILITIES, gitWrites: true })
+  let menu = await menuOf(pill('origin/topic'))
+  assert.deepEqual(entries(menu), [{ text: 'Switch to origin/topicswitch', locked: false }])
+  await fireEvent.click(menu.querySelector('[role="menuitem"]'))
+  await waitFor(() => assert.equal(doc.querySelector('.history-toast span')?.textContent, 'You are on topic. 2 files in the folder changed.'))
+  assert.deepEqual(native.calls.filter((c) => c.name === 'SwitchBranch').map((c) => c.args), [[source, target, 'origin/topic', true]])
+
+  // A read-only host: the entry is locked with the read-only reason before
+  // any preflight, and the bridge refuses the call.
+  defaultBundle.capabilities.set({ ...REMOTE_CAPABILITIES, gitWrites: false })
+  const previews = native.calls.filter((c) => c.name === 'PreviewSwitch').length
+  menu = await menuOf(pill('origin/topic'))
   assert.deepEqual(entries(menu), [{ text: 'Switch to origin/topicswitch Not available in a remote window', locked: true }])
   assert.ok(menu.querySelector('.lock'))
   await closeMenu(menu)
-  assert.equal(native.calls.some((c) => c.name === 'PreviewSwitch'), false, 'no preflight for a refused call')
+  assert.equal(native.calls.filter((c) => c.name === 'PreviewSwitch').length, previews, 'no preflight for a refused call')
   await assert.rejects(bridgeFor(defaultBundle).switchBranch(source, target, 'origin/topic', true), (e) => e.name === 'ReadOnlyError')
-  assert.equal(native.calls.some((c) => c.name === 'SwitchBranch'), false)
+  assert.equal(native.calls.filter((c) => c.name === 'SwitchBranch').length, 1)
 })

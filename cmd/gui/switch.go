@@ -9,10 +9,10 @@ import (
 )
 
 // Switching branches from the History tab (#549). Both halves run on the
-// host that holds the clone, through Backend. The server does not serve
-// them, so a remote window dims the switch and refuses the call
-// (readonly.ts, refuseUnserved): Gitbox changes a host's branches only
-// from the computer it runs on.
+// host that holds the clone, through Backend, and a server serves them. A
+// read-only host refuses the switch, and its window locks it: the host's
+// greeting says it is read-only, and the session's GitWrites capability
+// follows (readonly.ts).
 
 // PreviewSwitch says whether the clone can switch to branch, a remote
 // branch when remote is set, or why not. It only reads the clone.

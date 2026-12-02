@@ -2249,6 +2249,7 @@ export namespace main {
 	    sharedPrefs: boolean;
 	    savesLayout: boolean;
 	    sshLaunch: boolean;
+	    gitWrites: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new SessionCapabilities(source);
@@ -2268,6 +2269,7 @@ export namespace main {
 	        this.sharedPrefs = source["sharedPrefs"];
 	        this.savesLayout = source["savesLayout"];
 	        this.sshLaunch = source["sshLaunch"];
+	        this.gitWrites = source["gitWrites"];
 	    }
 	}
 	export class SessionDTO {

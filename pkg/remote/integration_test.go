@@ -715,6 +715,7 @@ var readOnlyCalls = []struct {
 	{"PreviewPullAll", []any{""}},
 	{"PreviewRoot", []any{testHome + "/git"}},
 	{"PreviewSweep", []any{"acct", "org/repo"}},
+	{"PreviewSwitch", []any{"acct", "org/repo", "main", false}},
 	{"RecommendedGlobalGitignoreBody", []any{}},
 	{"RefreshAIHarnesses", []any{}},
 	{"RefreshAllPRs", []any{}},
@@ -900,6 +901,8 @@ var mutationCalls = []struct {
 	{"AdoptClones", []any{[]any{}}, false},
 	{"CreateNewRepo", []any{"acct", "", "made", "", true, false, ""}, true},
 	{"StopTrackingRepo", []any{"acct", "org/first"}, false},
+	// The clone stays on its branch: a switch to it is refused as current.
+	{"SwitchBranch", []any{"acct", "org/repo", "main", false}, true},
 	{"DeleteRepoFolder", []any{"acct", "org/repo"}, false},
 	// The token credentials (#242). GCM is served only to be refused.
 	{"CredentialStoreToken", []any{"acct", "it-token"}, false},

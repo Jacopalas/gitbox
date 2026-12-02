@@ -108,8 +108,8 @@ func TestSwitchBranchRoute(t *testing.T) {
 	}
 }
 
-// A read-only host refuses the switch, and a remote window refuses it
-// before the wire: the server does not serve it.
+// A read-only host refuses the switch and the session it shows offers no
+// Git writes.
 func TestSwitchBranchRefusedReadOnly(t *testing.T) {
 	clone, cfg := switchClone(t)
 	ro := newTestApp(withCfg(cfg), withReadOnly())
@@ -119,21 +119,44 @@ func TestSwitchBranchRefusedReadOnly(t *testing.T) {
 	if got := currentBranch(t, clone); got != "main" {
 		t.Fatalf("a read-only host switched to %q", got)
 	}
-	if servedSet["SwitchBranch"] || servedSet["PreviewSwitch"] {
-		t.Fatal("the server serves the switch")
-	}
+}
 
-	in, out, calls := answerEverything(t)
-	a, _ := remoteApp(t, nil)
-	if err := a.remote.backend.connect(in, out); err != nil {
-		t.Fatal(err)
-	}
-	defer a.remote.backend.Close()
-	before := len(calls())
-	if _, err := a.SwitchBranch("account-a", "org/repo", "feature", false); !codeIs(err, "read_only") {
-		t.Errorf("remote window: %v", err)
-	}
-	if got := calls()[before:]; len(got) != 0 {
-		t.Errorf("the switch reached the wire: %+v", got)
+// A remote session switches on a writable host: the host runs the switch,
+// and its status pass reaches the window with the clone's new branch. A
+// read-only host greets the window as such, so the session offers no Git
+// writes, and refuses the switch if it comes anyway.
+func TestSwitchBranchOnARemoteHost(t *testing.T) {
+	for _, readOnly := range []bool{false, true} {
+		t.Run(map[bool]string{false: "writable", true: "read-only"}[readOnly], func(t *testing.T) {
+			clone, _ := switchClone(t)
+			path := seedConfig(t, "gitbox.json", func(c *config.Config) {
+				src := c.Sources["acct"]
+				src.Repos = map[string]config.Repo{"org/repo": {CloneFolder: clone}}
+				c.Sources["acct"] = src
+			})
+			link := serveRemoteWith(t, path, nil, func(h *headlessShell) { h.readOnly = readOnly })
+			window := newTestApp(withBackend(link.Remote))
+			if got := window.activeSession().capabilities().GitWrites; got == readOnly {
+				t.Fatalf("GitWrites = %v on a host with readOnly %v", got, readOnly)
+			}
+			check, err := link.Remote.PreviewSwitch("acct", "org/repo", "feature", false)
+			if err != nil || check != (git.SwitchCheck{Branch: "feature"}) {
+				t.Fatalf("preview = %+v, %v", check, err)
+			}
+			res, err := link.Remote.SwitchBranch("acct", "org/repo", "feature", false)
+			if readOnly {
+				if !codeIs(err, "read_only") || currentBranch(t, clone) != "main" {
+					t.Fatalf("read-only host: %+v, %v, on %q", res, err, currentBranch(t, clone))
+				}
+				return
+			}
+			if err != nil || res.Previous != "main" || res.Files != 1 || currentBranch(t, clone) != "feature" {
+				t.Fatalf("switch = %+v, %v, on %q", res, err, currentBranch(t, clone))
+			}
+			updated := waitNamed(t, link.Events, "status:updated", 1)
+			if !strings.Contains(asJSON(t, updated[len(updated)-1].args), `"branch":"feature"`) {
+				t.Fatalf("status:updated = %+v", updated)
+			}
+		})
 	}
 }
