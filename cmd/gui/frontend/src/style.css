@@ -41,6 +41,12 @@ body {
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* A loading note shows only when a read takes longer than 250 ms (#547).
+   Most reads answer sooner, and a note that flashes for a few frames
+   before the content makes the page jump twice. */
+.late-in { animation: gitbox-late-in 120ms linear 250ms both; }
+@keyframes gitbox-late-in { from { opacity: 0; } to { opacity: 1; } }
+
 /* ── Icon standard ──
    One icon size everywhere: 18px art (assets/svg/ui/, 24×24 viewBox,
    1.8 stroke; brand logos the same) inside 30px icon buttons; repo rows

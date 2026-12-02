@@ -65,7 +65,7 @@
     <!-- The History task (#548) fills this tab. -->
     <p class="detail-clean">{$t('detail.historyEmpty')}</p>
   {:else if detailLoading}
-    <span class="detail-loading">{$t('detail.loading')}</span>
+    <span class="detail-loading late-in">{$t('detail.loading')}</span>
   {:else if repoDetail?.problem || repoDetail?.error}
     {#if !issue}<ErrorExplanation info={errorInfo(repoDetail.problem, repoDetail.error)} {accountKey} {actions} />{/if}
   {:else if repoDetail}
