@@ -78,16 +78,16 @@ A successful save clears the field before the check; a failed one keeps the valu
 
 ## Token scopes by capability
 
-These apply to every PAT: a Token account's, an SSH companion's and a GCM API PAT. The first column is the minimum; each other column adds one capability.
+These apply to every PAT: a Token account's, an SSH companion's and a GCM API PAT. The first column is the minimum; each other column adds one capability. **Push** is what **Publish** on the clone page needs when Git signs in with the token: an SSH clone pushes with its key, and a GCM clone with the credential GCM holds.
 
-| Provider | Discovery, clone and fetch | Owner pickers (organizations) | **Create repo** |
-| --- | --- | --- | --- |
-| GitHub | `repo` | `read:org` | `repo` |
-| GitLab | `api` | `api` | `api` |
-| Gitea / Forgejo | `read:repository`, `read:user` | `read:organization` | `write:repository` |
-| Bitbucket Cloud | `read:repository:bitbucket`, `read:user:bitbucket` | `read:workspace:bitbucket` | `admin:repository:bitbucket` |
+| Provider | Discovery, clone and fetch | Owner pickers (organizations) | **Create repo** | **Push** |
+| --- | --- | --- | --- | --- |
+| GitHub | `repo` | `read:org` | `repo` | `repo` |
+| GitLab | `api` | `api` | `api` | `api` (or `write_repository`) |
+| Gitea / Forgejo | `read:repository`, `read:user` | `read:organization` | `write:repository` | `write:repository` |
+| Bitbucket Cloud | `read:repository:bitbucket`, `read:user:bitbucket` | `read:workspace:bitbucket` | `admin:repository:bitbucket` | `write:repository:bitbucket` |
 
-On Gitea and Forgejo, **repository** Read and Write, **user** Read and **organization** Read cover every column. Bitbucket Cloud no longer accepts app passwords. For Bitbucket, the link opens the Atlassian API token page: select **Create API token with scopes**, choose **Bitbucket** as the app, set an expiry date and select the scopes. Add `write:repository:bitbucket` so Git can also push with the token. Gitbox sends the token to the API as a Bearer token, and Git over HTTPS pairs it with the user `x-bitbucket-api-token-auth`, as Atlassian documents. The account's user name must be the workspace that holds the repositories, as in `bitbucket.org/<workspace>/<repo>`: discovery lists that workspace. The account forms label that field **Bitbucket workspace**, because it can differ from the Bitbucket user name. Gitbox suggests new scopes only when the provider signals a missing permission; a rate limit or a plain HTTP 403 means something else.
+On Gitea and Forgejo, **repository** Read and Write, **user** Read and **organization** Read cover every column. Bitbucket Cloud no longer accepts app passwords. For Bitbucket, the link opens the Atlassian API token page: select **Create API token with scopes**, choose **Bitbucket** as the app, set an expiry date and select the scopes. Add `write:repository:bitbucket` so Git can also push with the token. Gitbox sends the token to the API as a Bearer token, and Git over HTTPS pairs it with the user `x-bitbucket-api-token-auth`, as Atlassian documents. The account's user name must be the workspace that holds the repositories, as in `bitbucket.org/<workspace>/<repo>`: discovery lists that workspace. The account forms label that field **Bitbucket workspace**, because it can differ from the Bitbucket user name. Gitbox suggests new scopes only when the provider signals a missing permission; a rate limit or a plain HTTP 403 means something else. A push the server refuses for lack of write permission shows **No permission to publish**: give the token write access to the repository, or use an account that can push. A protected branch refuses a push whatever the token can do.
 
 ## SSH
 

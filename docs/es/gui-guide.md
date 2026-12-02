@@ -108,7 +108,7 @@ En la pestaña de un host, la página muestra el clon de ese host. Una página s
 
 La página tiene tres pestañas.
 
-**Cambios** muestra la rama con sus recuentos por delante y por detrás, los commits entrantes, los archivos modificados y los archivos sin seguimiento, según la última comprobación. Abrirlo nunca hace fetch ni pull.
+**Cambios** muestra la rama con sus recuentos por delante y por detrás, los commits entrantes, los archivos modificados y los archivos sin seguimiento, según la última comprobación. Abrirlo nunca hace fetch ni pull. Mientras la carpeta tiene cambios, los archivos aparecen en **Guardar versión**, que se describe más abajo.
 
 **Historial** muestra el historial del clon como un gráfico, de lo más reciente a lo más antiguo. Cada fila es una versión guardada (commit) con su mensaje, autor, fecha y hash corto. Las líneas de la izquierda unen cada versión con la versión de la que viene, y los nombres de las ramas aparecen como etiquetas, las remotas con borde discontinuo.
 
@@ -127,6 +127,18 @@ Haz clic o clic derecho en la etiqueta de una rama para abrir su menú; haz clic
 - Una rama remota cuyo nombre ya tiene una rama local: cambia a la rama local.
 
 Una rama remota sin rama local se convierte en una rama local que la sigue. Gitbox vuelve a comprobar justo antes de cambiar, así que un cambio hecho después de abrir el menú también lo detiene. Tras un cambio, un mensaje dice cuántos archivos de la carpeta han cambiado y ofrece **Volver**, que regresa a la rama anterior con las mismas comprobaciones, y **Estás aquí** pasa a la nueva rama. En la pestaña de un host el cambio se ejecuta en el host. Un host de solo lectura lo bloquea, con el motivo de solo lectura.
+
+El panel de la derecha también ofrece el siguiente paso. Con cambios sin guardar muestra **Guardar versión** (`git commit`), y la pestaña **Cambios** muestra el mismo panel:
+
+- **Se guarda como** nombra el nombre y el correo de la cuenta. La versión los lleva como autor y como committer, fije lo que fije el clon o la shell.
+- Cada archivo cambiado tiene una casilla. Los archivos nuevos empiezan sin marcar, así que un archivo que Git nunca ha visto entra en una versión solo cuando se marca.
+- Un campo de descripción, y las comprobaciones que Gitbox hace antes de guardar, cada una en verde cuando se cumple: en una rama, sin conflictos ni operaciones en curso, ningún archivo a medias en el stage, ninguna firma que pida datos, y la identidad verificada.
+
+**Guardar versión** o Cmd+Intro (Ctrl+Intro en Windows y Linux) guarda los archivos marcados, y la versión nueva se une a la línea. Los hooks del clon se ejecutan, y un hook que rechaza la versión no deja ninguna versión nueva. Mientras una comprobación falla, el botón muestra un candado y una frase con el motivo. Un clon que firma sus commits (`commit.gpgsign`) guarda desde el terminal: firmar puede pedir una contraseña o un toque, y Gitbox nunca desactiva la firma ni se queda esperando una petición.
+
+Con versiones guardadas por publicar, el panel muestra **Publicar** (`git push`). Al pasar el puntero se ve hasta dónde llegará la copia publicada. Gitbox hace antes fetch y solo publica cuando la rama va por delante y no por detrás, así que publicar solo añade y nunca sobrescribe. Una rama sin copia publicada pregunta antes, después publica en origin con su propio nombre y la sigue a partir de ahí. Con versiones entrantes, **Traer novedades** hace el mismo pull fast-forward que **Pull**. Una rama protegida, un token sin permiso de escritura ([Credenciales](credentials.md#scopes-del-token-por-capacidad)), un hook en el servidor y una rama que se ha movido entretanto tienen cada uno su propio mensaje.
+
+Gitbox nunca fuerza un push, nunca se salta los hooks y nunca añade al stage parte de un archivo. Hacer amend, merge o rebase y resolver conflictos se queda en el terminal o el editor. En la pestaña de un host, guardar y publicar se ejecutan en el host con sus credenciales; un host de solo lectura los bloquea.
 
 **Configuración git** muestra **Contenido explicado de .git/config**: cada valor que Git usa para el autor del commit, la URL de fetch, los helpers de credenciales y el nombre de usuario de inicio de sesión, con su origen. Un valor que difiere de la cuenta se resalta con el motivo, como un `user.email` en la configuración del repositorio. **Reparar** aplica el mantenimiento de clones de Gitbox, **Corregir credencial** abre la pantalla de credenciales (también se ofrece cuando la última comprobación falló o el token caduca en 14 días o menos), **Abrir .git/config** abre el archivo y **Comprobar de nuevo** lo vuelve a leer.
 

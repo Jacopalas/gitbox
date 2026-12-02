@@ -12,7 +12,7 @@ Gitbox is a Go monorepo that builds one desktop binary, `GitboxApp`, on a shared
 
 The same `cmd/gui` package, built with the `gitboxserver` tag, becomes `gitbox-server`. Remote mode installs that server on another host over SSH and drives it from the local window, so a host's clones are managed with the host's own credentials and config. `GitboxApp` carries the server binaries inside it, so nothing is downloaded.
 
-The app runs only tools already on the machine: `git`, Git Credential Manager, `ssh`, `ssh-keygen`, `ssh-add`, editors, terminals, and WSL on Windows. The v1 command-line interface lives on the `release/v1` branch. Gitbox manages identities, credentials and clones; the [README](../readme.md) states the product scope.
+The app runs only tools already on the machine: `git`, Git Credential Manager, `ssh`, `ssh-keygen`, `ssh-add`, editors, terminals, and WSL on Windows. The v1 command-line interface lives on the `release/v1` branch. Gitbox manages identities, credentials and clones, and commits and pushes on the happy path only; the [README](../readme.md) states the product scope.
 
 ## Core concepts
 
@@ -51,7 +51,7 @@ Reconcile is the counterpart on disk. `pkg/reconcile` reads back which clones ex
 | `pkg/config` | The v6 file: types, migration, validation, safe save, backups, cross-process guard, client preferences, clone paths, unknown keys. |
 | `pkg/credential` | Token files, permission audit, API token resolution, SSH keys and config entries, agent report, per-repo credential config, global GCM helper check. |
 | `pkg/provider` | Provider API clients: listing, auth and token expiry, repo creation, organizations, branch heads, pull requests. |
-| `pkg/git` | Every git process: runner, typed errors, cancellation, status reads, history pages laid out in lanes, the branch switch and its preflight, remote heads, SSH connection reuse. |
+| `pkg/git` | Every git process: runner, typed errors, cancellation, status reads, history pages laid out in lanes, the branch switch and its preflight, commit and push on the happy path with their preflights, remote heads, SSH connection reuse. |
 | `pkg/status` | Clone states and their priority, root-offline detection, nesting of clones inside containers, each clone's linked worktrees. |
 | `pkg/freshness` | Pure fetch policy: which clones need a fetch and why. `pkg/freshness/probe` gathers the facts. |
 | `pkg/heal` | Idempotent repair and proof of a clone's `.git/config`, and the unsafe-config check. |
@@ -232,6 +232,15 @@ Every user-facing string goes through `$t()` from `lib/i18n.ts`, which holds the
 An error text that reaches the window, an event or the config file never holds a secret. At the source, `pkg/git` builds every error as a `*git.GitError` with the subcommand, a typed code, a hint and the exit status, and `pkg/provider` builds a `*provider.ProviderError` with the HTTP status, a class, the method and the host. Arguments, git output, URLs, headers and response bodies stay out; only the same package's classifiers, such as `git.IsUpstreamGoneError`, read the raw output. Callers ask the type (`errors.As`, `provider.IsNotFound`) and never match the message.
 
 At the boundary, `toUserError` in `cmd/gui/errors.go` turns any error into a `usererr.UserError`: a code, a catalog hint and a detail scrubbed of credentials and capped at 300 characters. DTO fields and event payloads take `userMsg(err)` or `userText(…)`; a guard test fails when a binding calls `.Error()` itself. Hints are catalog keys, `error.git.<code>` or `error.provider.<class>`, each with English and Spanish entries. The frontend never parses error text: a failed fetch carries its code and host as data.
+
+### Writes to a clone
+
+Gitbox changes a clone with Git in three places only: the branch switch, the commit and the push. `cmd/gui/command_policy_test.go` walks every bound entry point and fails when one reaches `git commit`, `git push`, `git switch` or another write without a justified exception for that entry point, that function and that operation.
+
+- `git.CommitPreflightContext` reads the clone without changing it and returns a typed code that blocks a commit: a detached HEAD, a conflict, an operation in progress, a file staged in part, `commit.gpgsign`, or nothing to save. `git.CommitContext` checks again, stages the selected new files, commits exactly the selected paths (`git commit --only`), passes the message on standard input and the identity in `GIT_AUTHOR_*` and `GIT_COMMITTER_*`, and runs the hooks. A failure unstages the new files again.
+- `cmd/gui` takes the identity from the account and commits only when the identity proof finds the clone's `user.name` and `user.email` set to it with nothing overriding them. Signing is refused before Git runs, because its prompts come from outside Git and no setting stops them.
+- `git.PushContext` fetches the upstream first and pushes only when the branch is ahead and not behind. A branch with no upstream needs the user's confirmation and gets origin. Server answers map to `protected_branch`, `push_denied`, `hook_rejected` and `not_fast_forward`.
+- Both run under the clone gate after the clone's maintenance, like a pull, never with `--force`, `--force-with-lease` or `--no-verify`, and with the noninteractive environment of every Git command. A host serves both; a read-only host refuses them, and its session's `gitWrites` capability lets the window refuse them first.
 
 ### Browser funnel and untrusted data
 

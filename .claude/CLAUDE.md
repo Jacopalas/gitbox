@@ -12,7 +12,7 @@ A multi-component project for managing Git multi-account environments across pro
 
 ## Product scope
 
-Keep new features focused on managing Git identities, credentials and clones. Hand staging, commits, general branch pushes, rebases, merges, conflict resolution and history rewriting to the user's terminal, editor or provider. Hand repository transfers to the provider or the user’s Git client. Hand mirrors to the provider.
+Keep new features focused on managing Git identities, credentials and clones. Gitbox commits and pushes on the happy path only: a commit of whole selected files under the account's verified identity, and a plain push of the current branch when a fresh fetch finds it ahead and not behind. Hand partial staging, amends, force pushes, rebases, merges, conflict resolution, interactive signing and history rewriting to the user's terminal, editor or provider. Hand repository transfers to the provider or the user’s Git client. Hand mirrors to the provider.
 
 ## Core Principles
 

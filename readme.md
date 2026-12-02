@@ -24,13 +24,14 @@ Gitbox sets each account up once, with its own credential (GCM, SSH or token). I
 
 Gitbox runs on Windows, macOS and Linux, and works with GitHub, GitLab, Gitea, Forgejo and Bitbucket. It drives the `git`, `ssh` and Git Credential Manager already on the system.
 
-Gitbox does not stage, commit, push branches, rebase, merge or resolve conflicts: open the clone in a terminal or editor for that. Transfer a repository on the provider's website.
+Gitbox commits and pushes on the happy path only: it saves the files I pick under the account's verified identity, and publishes the current branch when a fresh fetch finds it ahead and not behind. It never forces a push, stages part of a file, amends, rebases, merges or resolves conflicts: open the clone in a terminal or editor for that. Transfer a repository on the provider's website.
 
 ## Features
 
 - **Accounts and credentials**: one isolated identity per account. Changing the credential type reconfigures its clones.
 - **Needs attention**: account health and a view of only what needs action.
 - **Safe sync**: fetch everything, pull fast-forward only, never touch clones with local changes or conflicts.
+- **Save and publish**: commit the files I pick under the account's verified identity, and push the current branch when it is only ahead, from each clone's page.
 - **Pull requests**: badges for authored pull requests and pending reviews.
 - **Launchers**: open a clone in a terminal, an editor, the file manager or an AI harness such as Claude Code. A multi-repo container opens its VS Code workspace.
 - **Clones anywhere**: several clone roots, and adoption of clones found on disk.

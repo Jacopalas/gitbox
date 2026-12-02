@@ -108,7 +108,7 @@ In a host's tab the page shows that host's clone. A page stays in the tab that o
 
 The page has three tabs.
 
-**Changes** shows the branch with its ahead and behind counts, incoming commits, changed files and untracked files, as of the last check. Opening it never fetches or pulls.
+**Changes** shows the branch with its ahead and behind counts, incoming commits, changed files and untracked files, as of the last check. Opening it never fetches or pulls. While the folder has changes, the files show in **Save version**, described below.
 
 **History** shows the clone's history as a graph, newest first. Each row is a saved version (commit) with its message, author, date and short hash. Lines on the left join each version to the one it came from, and branch names show as labels, remote ones with a dashed border.
 
@@ -127,6 +127,18 @@ Click or right-click a branch label to open its menu; right-click a version to o
 - A remote branch whose name a local branch already has: switch to the local branch.
 
 A remote branch without a local branch becomes a local branch that tracks it. Gitbox checks again right before it switches, so a change made after the menu opened still stops it. After a switch, a message says how many files in the folder changed and offers **Go back**, which switches back to the previous branch with the same checks, and **You are here** moves to the new branch. In a host's tab the switch runs on the host. A read-only host locks it, with the read-only reason.
+
+The panel on the right also offers the next step. With unsaved changes it shows **Save version** (`git commit`), and the **Changes** tab shows the same panel:
+
+- **Saved as** names the account's name and email. The version carries them as author and committer, whatever the clone or the shell sets.
+- Each changed file has a tick. New files start unticked, so a file Git has never seen joins a version only when it is ticked.
+- A description field, and the checks Gitbox runs before it saves, each in green once it passes: on a branch, no conflicts and no operation in progress, no file staged in part, no signing that asks for input, and the identity verified.
+
+**Save version** or Cmd+Enter (Ctrl+Enter on Windows and Linux) saves the ticked files, and the new version joins the line. The clone's hooks run, and a hook that refuses the version leaves no new version. While a check fails, the button shows a lock and one sentence with the reason. A clone that signs its commits (`commit.gpgsign`) saves from the terminal: signing can ask for a passphrase or a touch, and Gitbox never turns it off and never waits for a prompt.
+
+With saved versions to publish, the panel shows **Publish** (`git push`). Hovering it shows where the published copy will reach. Gitbox fetches first and publishes only when the branch is ahead and not behind, so publishing only adds and never overwrites. A branch with no published copy asks first, then publishes to origin under its own name and follows it from then on. With incoming versions, **Bring in updates** runs the same fast-forward pull as **Pull**. A protected branch, a token without write permission ([Credentials](credentials.md#token-scopes-by-capability)), a hook on the server and a branch that moved meanwhile each get their own message.
+
+Gitbox never forces a push, never skips hooks and never stages part of a file. Amending, merging, rebasing and resolving conflicts stay in the terminal or editor. In a host's tab, saving and publishing run on the host with the host's credentials; a read-only host locks them.
 
 **Git configuration** shows **Explained contents of .git/config**: each value Git uses for the commit author, the fetch URL, the credential helpers and the sign-in username, with its source. A value that differs from the account is highlighted with the reason, such as a `user.email` in the repository config. **Repair** applies Gitbox's clone maintenance, **Fix credential** opens the credential screen (also offered when the last check failed or the token expires within 14 days), **Open .git/config** opens the file, and **Check again** rereads it.
 

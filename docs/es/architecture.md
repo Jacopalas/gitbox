@@ -12,7 +12,7 @@ Gitbox es un monorepo de Go que construye un único binario de escritorio, `Gitb
 
 El mismo paquete `cmd/gui`, compilado con la etiqueta `gitboxserver`, se convierte en `gitbox-server`. El modo remoto instala ese servidor en otro host por SSH y lo maneja desde la ventana local, de modo que los clones de un host se gestionan con las credenciales y la configuración del propio host. `GitboxApp` lleva dentro los binarios del servidor, así que no se descarga nada.
 
-La app ejecuta solo herramientas que ya están en la máquina: `git`, Git Credential Manager, `ssh`, `ssh-keygen`, `ssh-add`, editores, terminales y WSL en Windows. La interfaz de línea de comandos de la v1 vive en la rama `release/v1`. Gitbox gestiona identidades, credenciales y clones; el [README](../../readme.md) define el alcance del producto.
+La app ejecuta solo herramientas que ya están en la máquina: `git`, Git Credential Manager, `ssh`, `ssh-keygen`, `ssh-add`, editores, terminales y WSL en Windows. La interfaz de línea de comandos de la v1 vive en la rama `release/v1`. Gitbox gestiona identidades, credenciales y clones, y hace commit y push solo en el camino feliz; el [README](../../readme.md) define el alcance del producto.
 
 ## Conceptos básicos
 
@@ -51,7 +51,7 @@ La reconciliación es su contrapartida en disco. `pkg/reconcile` vuelve a leer q
 | `pkg/config` | El fichero v6: tipos, migración, validación, guardado seguro, copias de seguridad, protección entre procesos, preferencias del cliente, rutas de clones, claves desconocidas. |
 | `pkg/credential` | Ficheros de token, auditoría de permisos, resolución de tokens de API, claves SSH y entradas de configuración, informe del agente, configuración de credenciales por repositorio, comprobación del helper global de GCM. |
 | `pkg/provider` | Clientes de las API de los proveedores: listados, autenticación y caducidad de tokens, creación de repositorios, organizaciones, cabezas de rama, pull requests. |
-| `pkg/git` | Todo proceso git: ejecutor, errores tipados, cancelación, lecturas de estado, páginas de historial dispuestas en carriles, el cambio de rama y su comprobación previa, cabezas remotas, reutilización de conexiones SSH. |
+| `pkg/git` | Todo proceso git: ejecutor, errores tipados, cancelación, lecturas de estado, páginas de historial dispuestas en carriles, el cambio de rama y su comprobación previa, el commit y el push del camino feliz con sus comprobaciones previas, cabezas remotas, reutilización de conexiones SSH. |
 | `pkg/status` | Estados de los clones y su prioridad, detección de raíces sin conexión, anidamiento de clones dentro de contenedores, worktrees enlazados de cada clon. |
 | `pkg/freshness` | Política pura de fetch: qué clones necesitan un fetch y por qué. `pkg/freshness/probe` recoge los datos. |
 | `pkg/heal` | Reparación idempotente y prueba del `.git/config` de un clon, y la comprobación de configuración insegura. |
@@ -232,6 +232,15 @@ Toda cadena visible para el usuario pasa por `$t()` de `lib/i18n.ts`, que contie
 Un texto de error que llega a la ventana, a un evento o al fichero de configuración nunca contiene un secreto. En el origen, `pkg/git` construye cada error como un `*git.GitError` con el subcomando, un código tipado, una pista y el código de salida, y `pkg/provider` construye un `*provider.ProviderError` con el estado HTTP, una clase, el método y el host. Los argumentos, la salida de git, las URL, las cabeceras y los cuerpos de respuesta se quedan fuera; solo los clasificadores del mismo paquete, como `git.IsUpstreamGoneError`, leen la salida en bruto. Quien llama pregunta por el tipo (`errors.As`, `provider.IsNotFound`) y nunca compara el mensaje.
 
 En la frontera, `toUserError` en `cmd/gui/errors.go` convierte cualquier error en un `usererr.UserError`: un código, una pista del catálogo y un detalle limpio de credenciales y limitado a 300 caracteres. Los campos de los DTO y las cargas de los eventos usan `userMsg(err)` o `userText(…)`; un test de guarda falla cuando un binding llama él mismo a `.Error()`. Las pistas son claves del catálogo, `error.git.<code>` o `error.provider.<class>`, cada una con entradas en inglés y en español. El frontend nunca analiza el texto de un error: un fetch fallido lleva su código y su host como datos.
+
+### Escrituras en un clon
+
+Gitbox cambia un clon con Git solo en tres sitios: el cambio de rama, el commit y el push. `cmd/gui/command_policy_test.go` recorre cada punto de entrada enlazado y falla cuando uno llega a `git commit`, `git push`, `git switch` u otra escritura sin una excepción justificada para ese punto de entrada, esa función y esa operación.
+
+- `git.CommitPreflightContext` lee el clon sin cambiarlo y devuelve un código tipado que bloquea un commit: un HEAD desacoplado, un conflicto, una operación en curso, un archivo a medias en el stage, `commit.gpgsign`, o nada que guardar. `git.CommitContext` vuelve a comprobar, añade al stage los archivos nuevos elegidos, hace commit exactamente de las rutas elegidas (`git commit --only`), pasa el mensaje por la entrada estándar y la identidad en `GIT_AUTHOR_*` y `GIT_COMMITTER_*`, y ejecuta los hooks. Un fallo vuelve a sacar del stage los archivos nuevos.
+- `cmd/gui` toma la identidad de la cuenta y solo hace commit cuando la prueba de identidad encuentra el `user.name` y el `user.email` del clon fijados a ella, sin nada que los sobrescriba. La firma se rechaza antes de que Git se ejecute, porque sus peticiones vienen de fuera de Git y ningún ajuste las detiene.
+- `git.PushContext` hace antes fetch del upstream y solo hace push cuando la rama va por delante y no por detrás. Una rama sin upstream necesita la confirmación del usuario y recibe origin. Las respuestas del servidor se traducen en `protected_branch`, `push_denied`, `hook_rejected` y `not_fast_forward`.
+- Los dos se ejecutan bajo el bloqueo del clon después de su mantenimiento, como un pull, nunca con `--force`, `--force-with-lease` ni `--no-verify`, y con el entorno no interactivo de todo comando de Git. Un host sirve los dos; un host de solo lectura los rechaza, y la capacidad `gitWrites` de su sesión permite a la ventana rechazarlos antes.
 
 ### Embudo del navegador y datos no fiables
 

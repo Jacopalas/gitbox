@@ -30,8 +30,8 @@ const bitbucketTokenURL = "https://id.atlassian.com/manage-profile/security/api-
 // TokenRequiredScopes returns the scopes a gitbox PAT needs for a provider,
 // in the provider's own vocabulary. Every PAT gitbox uses gets the same list:
 // a Token account's PAT, an SSH companion PAT and the PAT a GCM account keeps
-// for the API. It covers discovery, clone and fetch, the owner pickers and
-// repo creation.
+// for the API. It covers discovery, clone and fetch, the owner pickers,
+// repo creation and push.
 //
 // Keep it in step with "Token scopes by capability" in docs/credentials.md.
 func TokenRequiredScopes(providerName string) string {
